@@ -3,8 +3,20 @@ import { mkdir, mkdtemp, readFile, readdir, rm, writeFile } from 'node:fs/promis
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { after, before, describe, test } from 'node:test';
-import { reduceHook } from './hook.ts';
-import { HOOK_PATH, SETTINGS_PATH, SKILL_DIR, addHooks, install, isConnected, removeHooks, uninstall } from './init.ts';
+import { projectRoot, readEvent, reduceHook } from './hook.ts';
+import {
+  AGENTS,
+  HOOK_PATH,
+  SKILL_DIR,
+  addAntigravityHooks,
+  addHooks,
+  connectedAgents,
+  detectAgents,
+  install,
+  removeAntigravityHooks,
+  removeHooks,
+  uninstall,
+} from './init.ts';
 import { RUN_PATH, clearRun, isAlive, parseRun, readRun, writeRun } from './run.ts';
 import { AGENT_STALE_MS, STATE_IGNORE, agentActive, parseStatus, readStatus, updateStatus } from './status.ts';
 import { isTestCommand, parseFailures } from './tests.ts';
@@ -167,12 +179,111 @@ describe('status', () => {
   });
 });
 
-describe('hooks in settings', () => {
-  const CMD = '"/usr/bin/node" "/x/cli.ts" hook';
-  const theirs = { type: 'command', command: 'echo theirs' };
+describe('other agents speak to the same hook', () => {
+  const NOW = 1_000_000;
 
-  test('adds a handler for every event we use', () => {
-    const out = addHooks({}, CMD) as { hooks: Record<string, { matcher?: string; hooks: { command: string; async: boolean }[] }[]> };
+  // Codex uses Claude Code's names, but reports a failed command through
+  // PostToolUse as well, and does not document the shape of the output.
+  test('Codex: a failing test run, output as a bare string', () => {
+    const e = {
+      hook_event_name: 'PostToolUse',
+      tool_name: 'Bash',
+      tool_input: { command: 'npm test' },
+      tool_response: 'Tests:       2 failed, 5 passed, 7 total\n',
+    };
+    assert.deepEqual(reduceHook(e, NOW), { agentAt: NOW, failingTests: 2 });
+  });
+
+  test('Codex: output nested somewhere inside an object is still found', () => {
+    const e = {
+      hook_event_name: 'PostToolUse',
+      tool_name: 'Bash',
+      tool_input: { command: 'cargo test' },
+      tool_response: { output: { text: 'test result: FAILED. 3 passed; 1 failed; 0 ignored' }, metadata: { exit_code: 101 } },
+    };
+    assert.deepEqual(reduceHook(e, NOW), { agentAt: NOW, failingTests: 1 });
+  });
+
+  test('Codex: a non-zero exit with no readable summary counts as one failure', () => {
+    const e = {
+      hook_event_name: 'PostToolUse',
+      tool_name: 'Bash',
+      tool_input: { command: 'npm test' },
+      tool_response: { output: 'sh: jest: command not found', exit_code: 127 },
+    };
+    assert.deepEqual(reduceHook(e, NOW), { agentAt: NOW, failingTests: 1 });
+  });
+
+  test('Codex: a clean exit with no readable summary leaves the count alone', () => {
+    const e = {
+      hook_event_name: 'PostToolUse',
+      tool_name: 'Bash',
+      tool_input: { command: 'npm test' },
+      tool_response: { output: 'done', exit_code: 0 },
+    };
+    assert.deepEqual(reduceHook(e, NOW), { agentAt: NOW });
+  });
+
+  // These are trimmed copies of what Antigravity 1.5 actually sent.
+  const antigravity = (fields: object) => ({
+    conversationId: 'a54a3dc6',
+    cwd: '/work/proj',
+    workspacePaths: ['/work/proj'],
+    modelName: 'm',
+    ...fields,
+  });
+
+  test('Antigravity: an invocation means the agent is at work', () => {
+    const e = antigravity({ hookEventName: 'PreInvocation', invocationNum: 0, initialNumSteps: 0 });
+    assert.deepEqual(reduceHook(e, NOW), { agentAt: NOW });
+  });
+
+  test('Antigravity: a test run says nothing about tests, because no output is passed', () => {
+    const e = antigravity({
+      hookEventName: 'PostToolUse',
+      stepIdx: 3,
+      error: '',
+      toolCall: { id: 'call_1', name: 'run_command', args: { CommandLine: 'node --test math.test.js', WaitMsBeforeAsync: 5000 } },
+    });
+    assert.deepEqual(reduceHook(e, NOW), { agentAt: NOW });
+  });
+
+  test('Antigravity: stopping clears the agent, unless it is about to continue', () => {
+    const stop = { hookEventName: 'Stop', terminationReason: 'NO_TOOL_CALL', executionNum: 0, error: '' };
+    assert.deepEqual(reduceHook(antigravity({ ...stop, fullyIdle: true, continuationActive: false }), NOW), {
+      agentAt: null,
+    });
+    assert.deepEqual(reduceHook(antigravity({ ...stop, fullyIdle: false, continuationActive: true }), NOW), {
+      agentAt: NOW,
+    });
+  });
+
+  test('events we do not listen for are ignored in every dialect', () => {
+    assert.equal(readEvent({ hook_event_name: 'PreCompact' }), null);
+    assert.equal(readEvent({ hookEventName: 'SessionStart' }), null);
+    assert.equal(readEvent({ something: 'else' }), null);
+  });
+
+  test('the project is found from the hook script, then from what the agent says', () => {
+    const script = join('/work', 'proj', '.codecrane', 'hook.mjs');
+    assert.equal(projectRoot({ cwd: '/elsewhere' }, {}, script), join('/work', 'proj'));
+    assert.equal(projectRoot({ cwd: '/elsewhere' }, { CLAUDE_PROJECT_DIR: '/claude' }, null), '/claude');
+    assert.equal(projectRoot({ cwd: '/sub/dir', workspacePaths: ['/work/proj'] }, {}, null), '/work/proj');
+    assert.equal(projectRoot({ cwd: '/work/proj' }, {}, null), '/work/proj');
+    // A script that is not where init puts it tells us nothing.
+    assert.equal(projectRoot({ cwd: '/work/proj' }, {}, '/pkg/lib/hook.mjs'), '/work/proj');
+    assert.equal(projectRoot(null, {}, null), '');
+  });
+});
+
+describe('hooks in an agent\'s settings', () => {
+  const CMD = '"/usr/bin/node" "/x/hook.mjs"';
+  const theirs = { type: 'command', command: 'echo theirs' };
+  const agent = (id: string) => AGENTS.find((a) => a.id === id)!;
+  type Hooks = { hooks: Record<string, { matcher?: string; hooks: { command: string; async?: boolean }[] }[]> };
+
+  test('Claude Code: a handler for every event, run in the background', () => {
+    const out = agent('claude').add({}, CMD) as Hooks;
     assert.deepEqual(Object.keys(out.hooks).sort(), [
       'PostToolUse',
       'PostToolUseFailure',
@@ -186,9 +297,35 @@ describe('hooks in settings', () => {
     assert.equal(out.hooks.Stop[0].hooks[0].async, true);
   });
 
+  test('Codex: no failure event, since PostToolUse covers it', () => {
+    const out = agent('codex').add({}, CMD) as Hooks;
+    assert.deepEqual(Object.keys(out.hooks).sort(), ['PostToolUse', 'SessionEnd', 'Stop', 'UserPromptSubmit']);
+    assert.equal(out.hooks.PostToolUse[0].matcher, undefined);
+    assert.equal(out.hooks.PostToolUse[0].hooks[0].command, CMD);
+    assert.equal(out.hooks.PostToolUse[0].hooks[0].async, undefined);
+  });
+
+  test('Antigravity: one named entry with the two events that matter', () => {
+    assert.deepEqual(addAntigravityHooks({}, CMD), {
+      codecrane: {
+        PreInvocation: [{ type: 'command', command: CMD, timeout: 10 }],
+        Stop: [{ type: 'command', command: CMD, timeout: 10 }],
+      },
+    });
+  });
+
+  test('Antigravity: other named hooks are kept, and removal takes only ours', () => {
+    const original = { 'my-linter': { PostToolUse: [{ matcher: 'run_command', hooks: [theirs] }] } };
+    const installed = addAntigravityHooks(original, CMD);
+    assert.deepEqual(Object.keys(installed).sort(), ['codecrane', 'my-linter']);
+    assert.deepEqual(removeAntigravityHooks(installed), original);
+  });
+
   test('installing twice does not duplicate', () => {
-    const once = addHooks({}, CMD);
-    assert.deepEqual(addHooks(once, CMD), once);
+    for (const a of AGENTS) {
+      const once = a.add({}, CMD);
+      assert.deepEqual(a.add(once, CMD), once, a.id);
+    }
   });
 
   test('keeps other settings and other hooks, and removal restores them exactly', () => {
@@ -199,15 +336,25 @@ describe('hooks in settings', () => {
         PreToolUse: [{ matcher: 'Bash', hooks: [theirs] }],
       },
     };
-    const installed = addHooks(original, CMD) as typeof original & { hooks: Record<string, unknown[]> };
-    assert.deepEqual(installed.permissions, original.permissions);
-    assert.equal(installed.hooks.Stop.length, 2);
-    assert.deepEqual(installed.hooks.PreToolUse, original.hooks.PreToolUse);
-    assert.deepEqual(removeHooks(installed), original);
+    for (const id of ['claude', 'codex']) {
+      const installed = agent(id).add(original, CMD) as typeof original & { hooks: Record<string, unknown[]> };
+      assert.deepEqual(installed.permissions, original.permissions);
+      assert.equal(installed.hooks.Stop.length, 2);
+      assert.deepEqual(installed.hooks.PreToolUse, original.hooks.PreToolUse);
+      assert.deepEqual(agent(id).remove(installed), original, id);
+    }
   });
 
   test('removal from settings that only had ours leaves no hooks key', () => {
-    assert.deepEqual(removeHooks(addHooks({ model: 'x' }, CMD)), { model: 'x' });
+    assert.deepEqual(removeHooks(addHooks({ model: 'x' }, CMD, [['Stop', null]])), { model: 'x' });
+  });
+
+  test('agents are found by their folders in the home directory', () => {
+    const have = (...dirs: string[]) => (path: string) => dirs.some((d) => path === join('/home/u', d));
+    assert.deepEqual(detectAgents('/home/u', have('.claude', '.codex')), ['claude', 'codex']);
+    assert.deepEqual(detectAgents('/home/u', have('.gemini/antigravity-cli')), ['antigravity']);
+    assert.deepEqual(detectAgents('/home/u', have('.gemini')), [], 'Gemini alone is not Antigravity');
+    assert.deepEqual(detectAgents('/home/u', () => false), []);
   });
 });
 
@@ -223,56 +370,78 @@ describe('install and uninstall on disk', () => {
     await rm(root, { recursive: true, force: true });
   });
   const fromPackage = () => ({ node: '/usr/bin/node', script, fallback: 'unused' });
+  const ALL = ['claude', 'codex', 'antigravity'] as const;
+  const read = async (path: string) => JSON.parse(await readFile(join(root, path), 'utf8'));
+  const slashes = (path: string) => path.replaceAll('\\', '/');
 
-  test('install copies the hook script into the project and points the hooks at it', async () => {
-    assert.equal(await isConnected(root), false);
-    const r = await install(root, fromPackage());
+  test('install copies one hook script and points every chosen agent at it', async () => {
+    assert.deepEqual(await connectedAgents(root), []);
+    const r = await install(root, fromPackage(), ALL);
     assert.equal(r.hook, join(root, HOOK_PATH));
     assert.equal(await readFile(join(root, HOOK_PATH), 'utf8'), '// hook\n');
-    const settings = JSON.parse(await readFile(join(root, SETTINGS_PATH), 'utf8'));
     // The command uses forward slashes everywhere, so it survives any shell on Windows too.
-    assert.equal(
-      settings.hooks.UserPromptSubmit[0].hooks[0].command,
-      `"/usr/bin/node" "${join(root, HOOK_PATH).replaceAll('\\', '/')}"`,
-    );
+    const command = `"/usr/bin/node" "${slashes(join(root, HOOK_PATH))}"`;
+    assert.equal((await read('.claude/settings.local.json')).hooks.UserPromptSubmit[0].hooks[0].command, command);
+    assert.equal((await read('.codex/hooks.json')).hooks.Stop[0].hooks[0].command, command);
+    assert.equal((await read('.agents/hooks.json')).codecrane.Stop[0].command, command);
+    assert.deepEqual(r.agents.map((a) => a.agent), [...ALL]);
     const skill = await readFile(join(root, SKILL_DIR, 'SKILL.md'), 'utf8');
     assert.ok(skill.startsWith('---\nname: codecrane-blueprint\n'));
-    assert.equal(await isConnected(root), true);
+    assert.deepEqual(await connectedAgents(root), [...ALL]);
   });
 
-  test('uninstall takes the hooks, the script and the skill back out', async () => {
+  test('the hook script is kept out of git along with the other runtime files', async () => {
+    assert.equal(await readFile(join(root, '.codecrane/.gitignore'), 'utf8'), STATE_IGNORE);
+    assert.ok(STATE_IGNORE.includes('hook.mjs'));
+  });
+
+  test('uninstall disconnects every agent and removes what install made', async () => {
+    const r = await uninstall(root);
+    assert.deepEqual(r.agents.map((a) => a.agent), [...ALL]);
+    for (const gone of ['.claude', '.codex', '.agents', HOOK_PATH]) {
+      await assert.rejects(readFile(join(root, gone)), gone);
+      await assert.rejects(readdir(join(root, gone)), gone);
+    }
+    assert.deepEqual(await connectedAgents(root), []);
+    assert.deepEqual((await uninstall(root)).agents, [], 'a second removal finds nothing');
+  });
+
+  test('only the chosen agents are connected, and only Claude Code gets the skill', async () => {
+    const r = await install(root, fromPackage(), ['codex']);
+    assert.deepEqual(await connectedAgents(root), ['codex']);
+    assert.equal(r.skill, null);
+    await assert.rejects(readdir(join(root, '.claude')));
+    await assert.rejects(readdir(join(root, '.agents')));
     await uninstall(root);
-    assert.deepEqual(JSON.parse(await readFile(join(root, SETTINGS_PATH), 'utf8')), {});
-    await assert.rejects(readFile(join(root, SKILL_DIR, 'SKILL.md')));
-    await assert.rejects(readFile(join(root, HOOK_PATH)));
-    await assert.rejects(readdir(join(root, '.claude', 'hooks')), 'the empty hooks folder goes too');
-    await assert.rejects(readdir(join(root, '.claude', 'skills')), 'the empty skills folder goes too');
-    assert.equal(await isConnected(root), false);
   });
 
-  test('uninstall leaves folders that hold something of the user\'s', async () => {
-    await install(root, fromPackage());
+  test('uninstall leaves files and folders that hold something of the user\'s', async () => {
+    await mkdir(join(root, '.codex'), { recursive: true });
+    await writeFile(join(root, '.codex/hooks.json'), JSON.stringify({ hooks: { Stop: [{ hooks: [{ type: 'command', command: 'mine' }] }] } }));
     await mkdir(join(root, '.claude', 'skills', 'mine'), { recursive: true });
-    await writeFile(join(root, '.claude', 'hooks', 'mine.sh'), '#!/bin/sh\n');
+    await install(root, fromPackage(), ALL);
     await uninstall(root);
-    assert.deepEqual(await readdir(join(root, '.claude', 'hooks')), ['mine.sh']);
+    assert.deepEqual(await read('.codex/hooks.json'), { hooks: { Stop: [{ hooks: [{ type: 'command', command: 'mine' }] }] } });
     assert.deepEqual(await readdir(join(root, '.claude', 'skills')), ['mine']);
     await rm(join(root, '.claude'), { recursive: true, force: true });
+    await rm(join(root, '.codex'), { recursive: true, force: true });
   });
 
   test('from source, with no built script, the hooks call the package itself', async () => {
-    const r = await install(root, { node: '/usr/bin/node', script: null, fallback: 'node cli hook' });
+    const r = await install(root, { node: '/usr/bin/node', script: null, fallback: 'node cli hook' }, ['claude']);
     assert.equal(r.hook, null);
-    const settings = JSON.parse(await readFile(join(root, SETTINGS_PATH), 'utf8'));
-    assert.equal(settings.hooks.Stop[0].hooks[0].command, 'node cli hook');
+    assert.equal((await read('.claude/settings.local.json')).hooks.Stop[0].hooks[0].command, 'node cli hook');
     await uninstall(root);
   });
 
-  test('install refuses to overwrite settings it cannot parse', async () => {
-    await writeFile(join(root, SETTINGS_PATH), '{ not json');
-    await assert.rejects(install(root, fromPackage()), /not valid JSON/);
-    assert.equal(await readFile(join(root, SETTINGS_PATH), 'utf8'), '{ not json');
-    assert.equal(await isConnected(root), false);
+  test('a settings file that cannot be parsed stops install before anything is written', async () => {
+    await mkdir(join(root, '.codex'), { recursive: true });
+    await writeFile(join(root, '.codex/hooks.json'), '{ not json');
+    await assert.rejects(install(root, fromPackage(), ALL), /not valid JSON/);
+    assert.equal(await readFile(join(root, '.codex/hooks.json'), 'utf8'), '{ not json');
+    await assert.rejects(readdir(join(root, '.claude')), 'Claude Code was not half-connected');
+    await assert.rejects(readFile(join(root, HOOK_PATH)), 'no hook script was left behind');
+    await rm(join(root, '.codex'), { recursive: true, force: true });
   });
 
   test('status updates merge and survive a reread', async () => {
@@ -280,7 +449,6 @@ describe('install and uninstall on disk', () => {
     await updateStatus(root, { agentAt: 42 });
     assert.deepEqual(await readStatus(root), { failingTests: 2, agentAt: 42 });
     assert.equal(await readFile(join(root, '.codecrane/.gitignore'), 'utf8'), STATE_IGNORE);
-    assert.ok(STATE_IGNORE.includes('status.json') && STATE_IGNORE.includes('run.json'));
   });
 
   test('a run note is read back while its process lives', async () => {

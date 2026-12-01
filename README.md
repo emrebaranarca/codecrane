@@ -34,25 +34,40 @@ npx codecrane --detach
 npx codecrane stop
 ```
 
-## Connect Claude Code
+## Connect your coding agent
 
 ```
 npx codecrane init
 ```
 
-This adds hooks to the project's personal Claude Code settings
-(`.claude/settings.local.json`) and a skill. From then on, while Claude Code
-works in the project:
+This finds the coding agents installed on your machine and adds hooks for each
+to the project. From then on, while one of them works in the project, the
+building shows it.
 
-- the building shows when the agent is at work,
-- failing tests show up as cracks, and clear when the tests pass again.
+| Agent | Shows the agent at work | Failing tests become cracks |
+| --- | --- | --- |
+| Claude Code (terminal and desktop app) | Yes | Yes |
+| Codex (terminal and desktop app) | Yes | Yes |
+| Antigravity (app, terminal and IDE) | Yes | Not yet: Antigravity does not pass test output to hooks |
 
-Then, in Claude Code, run `/codecrane-blueprint`. The agent reads the project
-and picks the building type that fits its character. Without this, the type is
-guessed from the project's size.
+The building itself grows with any tool, including agents running a local
+model: CodeCrane watches the files, not who writes them.
 
+What `init` writes:
+
+- `.codecrane/hook.mjs`: one small script that all the agents call.
+- Claude Code: `.claude/settings.local.json`, and a skill.
+- Codex: `.codex/hooks.json`. Codex runs project hooks only after you review
+  them: run `/hooks` in Codex, or open Settings > Hooks in the app.
+- Antigravity: `.agents/hooks.json`.
+
+To connect only some of them: `npx codecrane init --agent claude,codex`.
 `npx codecrane init --remove` takes all of it out again and leaves your other
 settings as they were.
+
+In Claude Code, run `/codecrane-blueprint` and the agent reads the project and
+picks the building type that fits its character. Without this, the type is
+guessed from the project's size.
 
 ### If you are an agent setting this up for someone
 
@@ -91,13 +106,14 @@ out.
 ```
 codecrane [folder] [options]      Show a project as a building.
 codecrane stop [folder]           Stop the building for that project.
-codecrane init [folder]           Connect Claude Code to it.
+codecrane init [folder]           Connect the coding agents on this machine to it.
 codecrane init [folder] --remove  Undo init.
 
   --detach      Start in the background and return.
   --browser     Use a browser tab instead of the floating window.
   --no-open     Show nothing; just serve the page.
   --port N      Port for the local page (default 4747).
+  --agent LIST  With init: connect these instead (claude, codex, antigravity).
 ```
 
 ## What it touches
@@ -108,7 +124,7 @@ CodeCrane runs entirely on your machine.
 - It serves one page on `127.0.0.1`, reachable only from your computer.
 - It writes to `.codecrane/` in your project: `blueprint.json` (the building
   type, meant to be committed) and runtime state that it keeps out of git.
-- `init` writes to `.claude/` in your project, as described above.
+- `init` writes each agent's hook settings in your project, as described above.
 - It never runs your tests. It reads the result when your agent runs them.
 
 ## Platforms

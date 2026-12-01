@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 // codecrane [folder] [--detach] [--browser|--no-open] [--port N]   watch a project
 // codecrane stop [folder]                                          stop watching it
-// codecrane init [folder] [--remove]                               connect Claude Code to it
-// codecrane hook                                                   called by Claude Code's hooks
+// codecrane init [folder] [--agent LIST] [--remove]                connect coding agents to it
+// codecrane hook                                                   called by an agent's hooks
 
 import { execFile, spawn } from 'node:child_process';
 import { existsSync, openSync, readFileSync, statSync } from 'node:fs';
@@ -18,8 +18,11 @@ const START_TIMEOUT_MS = 20_000;
 const USAGE = `Usage:
   codecrane [folder] [options]      Show a project as a building that grows with the code.
   codecrane stop [folder]           Stop the building for that project.
-  codecrane init [folder]           Connect Claude Code sessions in that project to its building.
+  codecrane init [folder]           Connect the coding agents on this machine to that project's building.
   codecrane init [folder] --remove  Undo init.
+
+Options for init:
+  --agent LIST  Connect these instead of the ones found: claude, codex, antigravity (comma-separated).
 
   folder        The project. Defaults to the current folder.
 
@@ -162,7 +165,7 @@ async function watch(argv: string[]): Promise<void> {
 
   const { startServer } = await import('./server.ts');
   const { openWindow, windowProgram } = await import('./window.ts');
-  const { isConnected } = await import('./init.ts');
+  const { connectedAgents } = await import('./init.ts');
   const server = await startServer({ root: args.root, staticDir, port: args.port });
   await writeRun(args.root, { pid: process.pid, port: server.port, url: server.url });
   const s = server.state();
@@ -171,9 +174,9 @@ async function watch(argv: string[]): Promise<void> {
       `  ${s.loc.toLocaleString('en-US')} lines in ${s.files} files, drawn as a ${s.archetype}\n` +
       `  ${server.url}\n`,
   );
-  if (!(await isConnected(args.root))) {
+  if ((await connectedAgents(args.root)).length === 0) {
     process.stdout.write(
-      'Tip: run `codecrane init` here to let the building react to Claude Code (failing tests, agent at work).\n',
+      'Tip: run `codecrane init` here to let the building react to your coding agent (failing tests, agent at work).\n',
     );
   }
 
@@ -233,36 +236,74 @@ async function stop(argv: string[]): Promise<void> {
 }
 
 async function init(argv: string[]): Promise<void> {
-  const remove = argv.includes('--remove');
-  const rest = argv.filter((a) => a !== '--remove');
-  const unknown = rest.find((a) => a.startsWith('-'));
-  if (unknown !== undefined) fail(`unknown option ${unknown}`);
-  if (rest.length > 1) fail('init takes one folder.');
-  const root = folder(rest[0]);
+  const { AGENT_IDS, detectAgents, install, uninstall } = await import('./init.ts');
+  let remove = false;
+  let picked: string[] | null = null;
+  let target: string | undefined;
+  for (let i = 0; i < argv.length; i++) {
+    const a = argv[i];
+    if (a === '--remove') {
+      remove = true;
+    } else if (a === '--agent') {
+      picked = (argv[++i] ?? '').split(',').map((x) => x.trim()).filter((x) => x !== '');
+      const bad = picked.find((x) => !(AGENT_IDS as readonly string[]).includes(x));
+      if (picked.length === 0 || bad !== undefined) {
+        fail(`--agent takes one or more of: ${AGENT_IDS.join(', ')} (separated by commas).`);
+      }
+    } else if (a.startsWith('-')) {
+      fail(`unknown option ${a}`);
+    } else if (target === undefined) {
+      target = a;
+    } else {
+      fail('init takes one folder.');
+    }
+  }
+  const root = folder(target);
 
-  const { install, uninstall } = await import('./init.ts');
   if (remove) {
     const r = await uninstall(root);
-    process.stdout.write(`Removed CodeCrane's hooks from ${r.settings}\nRemoved ${r.skill}\n`);
+    if (r.agents.length === 0) {
+      process.stdout.write(`No coding agent was connected to CodeCrane in ${root}\n`);
+    } else {
+      process.stdout.write(`Disconnected from CodeCrane in ${root}\n`);
+      for (const c of r.agents) process.stdout.write(`  ${c.label}: ${c.config}\n`);
+    }
     return;
   }
+
+  let agents = picked as (typeof AGENT_IDS)[number][] | null;
+  if (agents === null) {
+    agents = detectAgents();
+    // Nothing found: connect Claude Code, which is what CodeCrane grew up with.
+    if (agents.length === 0) agents = ['claude'];
+  }
   const script = hookScript();
-  const r = await install(root, {
-    node: process.execPath,
-    script: existsSync(script) ? script : null,
-    // From source there is no built hook script, so the hooks call this file instead.
-    fallback: `"${process.execPath}" "${ENTRY}" hook`,
-  });
-  process.stdout.write(
-    `Connected Claude Code to CodeCrane in ${root}\n` +
-      `  hooks: ${r.settings}\n` +
-      (r.hook === null ? '' : `  hook script: ${r.hook}\n`) +
-      `  skill: ${r.skill}\n\n` +
-      'From now on, while Claude Code works in this project:\n' +
-      '  - the building shows when the agent is at work\n' +
-      '  - failing tests show up as cracks\n\n' +
-      'In Claude Code, run /codecrane-blueprint to let the agent pick the building type.\n',
+  const r = await install(
+    root,
+    {
+      node: process.execPath,
+      script: existsSync(script) ? script : null,
+      // From source there is no built hook script, so the hooks call this file instead.
+      fallback: `"${process.execPath}" "${ENTRY}" hook`,
+    },
+    agents,
   );
+  process.stdout.write(`Connected to CodeCrane in ${root}\n`);
+  for (const c of r.agents) process.stdout.write(`  ${c.label}: ${c.config}\n`);
+  if (r.hook !== null) process.stdout.write(`  hook script: ${r.hook}\n`);
+  if (picked === null) {
+    process.stdout.write('These are the agents found on this machine. Choose others with --agent.\n');
+  }
+  process.stdout.write(
+    '\nWhile one of them works in this project, the building shows it,\n' +
+      'and failing tests show up as cracks where the agent reports test output.\n',
+  );
+  for (const c of r.agents) {
+    if (c.after !== undefined) process.stdout.write(`\n${c.label}: ${c.after}\n`);
+  }
+  if (r.skill !== null) {
+    process.stdout.write('\nIn Claude Code, run /codecrane-blueprint to let the agent pick the building type.\n');
+  }
 }
 
 async function main(): Promise<void> {

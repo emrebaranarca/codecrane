@@ -55,8 +55,9 @@ Paket ve komut adı: `codecrane` (`npx codecrane`).
 - [x] **3. Claude Code bağlantısı.** Hook'lar ve bina türünü seçen ruhsat komutu.
 - [x] **4. Yüzen pencere.** Sağ alt köşede, her zaman üstte, sürüklenebilir.
 - [x] **5. Tek komutla kurulum.** `npx codecrane`. Paket hazır ve yerelde denendi; npm'e yayınlanmadı.
-- [ ] **6. Sonrası.** MCP (agent binayı görür), terminal görünümü, Codex ve
-      Cursor desteği, yeni bina türleri.
+- [ ] **6. Diğer araçlar.** Codex, Antigravity, yerel model kullanan araçlar
+      ve IDE kullanıcıları. Ayrıntısı aşağıda, "6. aşama planı" başlığında.
+- [ ] **7. Sonrası.** Terminal görünümü, yeni bina türleri.
 
 ## 1. aşamada yapılanlar
 
@@ -281,6 +282,111 @@ Yayınlamak için kalanlar:
 - Lisans MIT, telif satırında git kullanıcı adı yazıyor. İkisi de
   değiştirilebilir.
 - Depo gizli. Açık kaynak yayın için herkese açık yapılmalı.
+
+## 6. aşama planı: Claude dışındaki araçlar
+
+Bugünkü durum: bina her araçla büyür, çünkü CodeCrane dosyaları izler, kodu
+kimin yazdığına bakmaz. Üç özellik ise yalnızca Claude Code'da çalışır:
+çatlaklar, "agent çalışıyor" işareti ve bina türünü agent'ın seçmesi.
+
+"Yerel model desteği" ayrı bir iş değildir. Model dosyaya dokunmaz, onu saran
+araç dokunur. CodeCrane modeli hiç görmez.
+
+### Araştırma (Aralık 2026, resmi belgelerden)
+
+| Araç | Hook | Proje düzeyinde yeri | Test çıktısı hook'a geliyor mu | Talimat dosyası |
+|---|---|---|---|---|
+| Claude Code (terminal) | Var | `.claude/settings.local.json` | Evet | `CLAUDE.md`, skill |
+| Claude desktop (Code sekmesi) | Var, aynı ayar dosyalarını okur | aynı | Evet | aynı |
+| Codex (terminal ve masaüstü) | Var | `.codex/hooks.json` | Evet | `AGENTS.md` |
+| Antigravity (uygulama, terminal, IDE) | Var | `.agents/hooks.json` | Hayır, yalnızca komut ve hata bilgisi | `AGENTS.md`, `GEMINI.md` |
+| Yerel model araçları (OpenCode, Cline, Aider...) | Araca göre değişir | - | - | Çoğu `AGENTS.md` |
+
+Güven düzeyi:
+
+- **Resmi belgeden okundu:** Codex hook'ları (olaylar, veri alanları, dosya
+  yeri), Antigravity hook'ları (aynı), Claude desktop'ın aynı ayar dosyalarını
+  okuduğu.
+- **İkincil kaynak, doğrulanmadı:** Antigravity'nin `AGENTS.md` okuduğu,
+  Gemini CLI'ın yerini Antigravity terminal aracının aldığı, yerel model
+  araçlarının `AGENTS.md` ve MCP desteği.
+- **Hiçbiri denenmedi.** Bu araçların hiçbirinde CodeCrane çalıştırılmadı.
+
+Önemli bulgular:
+
+- **Codex'in hook biçimi Claude Code'unkiyle neredeyse aynı:** aynı olay
+  adları, aynı veri alanları. Fark: başarısız komut için ayrı olay yok,
+  `PostToolUse` her durumda gelir. Mevcut hook kodu küçük bir uyarlamayla
+  Codex'te de çalışır.
+- **Codex hook'ları kullanıcı onayı ister.** Proje hook'ları, kullanıcı
+  `/hooks` ile gözden geçirip güvenene kadar çalışmaz. `init` bunu söylemeli.
+- **Antigravity'nin biçimi farklı** (alan adları, olay adları) ve komutun
+  çıktısını vermiyor. "Agent çalışıyor" işareti hook'tan gelir, kırık test
+  sayısı gelmez.
+- **VS Code'un test sonuçlarını izleme API'si hâlâ taslak.** Yayınlanan bir
+  eklenti onu kullanamaz. Eklenti yapılırsa test sonuçlarını başka yoldan
+  (terminalde çalışan komutları izleyerek) almak gerekir; bu da doğrulanmalı.
+
+### Karar
+
+**MCP sunucusu yapılmayacak.** Kod yazan her agent kabuk komutu
+çalıştırabilir. Agent'ın CodeCrane'e bir şey söylemesi için bir komut
+(`codecrane ...`) en evrensel arayüzdür ve hiçbir araçta ayar gerektirmez.
+MCP aynı işi araç başına ayarla yapar. İhtiyaç çıkarsa sonra eklenir.
+
+Sıra:
+
+1. **Tek hook, üç araç.** `init`, Claude Code'un yanında Codex ve
+   Antigravity'ye de bağlanır. Hook kodu üç aracın verisini tek biçime
+   çevirir. Kapsam: listedeki bütün araçlarda "agent çalışıyor" işareti;
+   Claude ve Codex'te kendiliğinden çatlaklar.
+2. **Araçtan bağımsız taban.** Hook'u olmayan ya da çıktı vermeyen araçlar
+   için:
+   - `codecrane test -- <komut>`: testi çalıştırır, sonucu kaydeder.
+   - `codecrane blueprint <tür>`: bina türünü seçer.
+   - Dosya hareketinden "biri çalışıyor" çıkarımı.
+   - `init`, `AGENTS.md` dosyasına bu komutları anlatan kısa bir not ekler.
+   Kapsam: Antigravity'de çatlaklar, yerel model araçları, gelecekteki
+   araçlar.
+3. **VS Code eklentisi.** En büyük iş, en sona. Binayı yan panelde gösterir,
+   proje açılınca başlatır. Bugün de yüzen pencere editörün üstünde durduğu
+   için IDE kullanıcıları dışarıda kalmıyor; eklenti bunu daha rahat hale
+   getirir.
+
+Dürüst sınır: hook'u test çıktısı vermeyen araçlarda çatlaklar, agent'ın
+testi `codecrane test` ile çalıştırmasına bağlıdır. Talimat dosyası bunu
+ister, ama agent'ın uyacağı garanti değildir.
+
+### 6. aşama, 1. adım: tek hook, üç araç (yapıldı)
+
+- `init`, bu bilgisayarda kurulu araçları ev klasöründeki izlerinden bulur
+  ve her birine bağlanır. `--agent` ile elle seçilebilir.
+- Hook tek dosyadır ve artık projenin `.codecrane/hook.mjs` yolunda durur
+  (önceden `.claude/hooks/` altındaydı). Üç aracın ayarı da aynı dosyayı
+  çağırır. Proje kökünü kendi konumundan bulur.
+- Hook üç aracın verisini tek biçime çevirir (`readEvent`).
+- Kaldırma, yalnızca bizim hook'larımızı içeren ayar dosyalarını ve boş kalan
+  klasörleri siler; kullanıcının başka ayarı varsa dokunmaz.
+
+Doğrulama durumu:
+
+| Araç | Durum |
+|---|---|
+| Claude Code | Gerçek oturumla denendi, yeni hook konumuyla da: kırık test sayısı yazıldı, oturum bitince işaret kapandı. |
+| Antigravity 1.5 | Gerçek oturumla denendi: çalışırken işaret açıldı, durunca kapandı. |
+| Codex 0.171 | **Denenmedi.** Resmi belgeye göre yazıldı. |
+
+Antigravity'de önce hook'a gelen gerçek veri kaydedildi, kod ona göre
+yazıldı. Bulgular: komut `run_command` adıyla ve `CommandLine` alanıyla
+gelir; başarısız bir test komutunda bile hata alanı boştur; konuşma kaydında
+da çıktı yoktur. Bu yüzden Antigravity'de çatlaklar hook'tan gelemez.
+
+Codex neden denenmedi: Codex, kullanıcı gözden geçirip onaylamadan proje
+hook'larını çalıştırmaz. Bunu atlayan seçenek (`--dangerously-bypass-hook-trust`)
+bir güvenlik korumasını kapatır; kullanıcıya sorulmadan kullanılmadı.
+Codex'in komut çıktısını hangi biçimde verdiği belgede yazmıyor; kod, çıktı
+düz metin de olsa iç içe bir nesne de olsa okuyacak şekilde yazıldı, ama
+gerçek veriyle karşılaştırılmadı.
 
 ## Bilinen sınırlar
 

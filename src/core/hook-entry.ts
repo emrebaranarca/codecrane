@@ -4,4 +4,4 @@
 
 import { runHook } from './hook.ts';
 
-await runHook();
+await runHook(import.meta.url);

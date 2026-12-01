@@ -44,7 +44,7 @@ export async function readStatus(root: string): Promise<Status> {
 }
 
 /** What in `.codecrane/` is this machine's runtime state. The blueprint beside it is meant to be committed. */
-export const STATE_IGNORE = 'status.json\nstatus.json.*\nrun.json\nrun.log\n';
+export const STATE_IGNORE = 'status.json\nstatus.json.*\nrun.json\nrun.log\nhook.mjs\n';
 
 /** Create `.codecrane/` and keep its runtime files out of git. Returns the folder. */
 export async function ensureStateDir(root: string): Promise<string> {
