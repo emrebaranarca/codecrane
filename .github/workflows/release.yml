@@ -1,0 +1,80 @@
+name: Release
+
+# Builds the floating window on each system, gathers the three into one
+# package, and publishes it to npm. Runs when a version tag is pushed:
+#
+#   npm version 0.1.0 && git push --follow-tags
+#
+# Needs an NPM_TOKEN secret, and "private": true removed from package.json.
+
+on:
+  push:
+    tags: ['v*']
+
+jobs:
+  window:
+    name: Window for ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      matrix:
+        os: [macos-latest, windows-latest, ubuntu-22.04]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+
+      - name: Build the macOS window
+        if: runner.os == 'macOS'
+        run: npm run build:window
+
+      - uses: dtolnay/rust-toolchain@stable
+        if: runner.os != 'macOS'
+      - name: Linux packages
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev build-essential curl wget file \
+            libxdo-dev libssl-dev libayatana-appindicator3-dev librsvg2-dev
+      - name: Build the Windows or Linux window
+        if: runner.os != 'macOS'
+        run: npm run build:window:tauri
+
+      - name: Lay it out as the package carries it
+        run: npm run collect:bin
+      - uses: actions/upload-artifact@v4
+        with:
+          name: bin-${{ runner.os }}
+          path: bin/
+          if-no-files-found: error
+
+  publish:
+    name: Publish to npm
+    needs: window
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          registry-url: https://registry.npmjs.org
+      - run: npm ci
+      - run: npm test
+
+      - name: Gather the three windows
+        uses: actions/download-artifact@v4
+        with:
+          pattern: bin-*
+          path: bin/
+          merge-multiple: true
+      # Artifacts do not keep the executable bit.
+      - run: chmod +x bin/darwin/codecrane-window bin/linux-x64/codecrane-window
+      - run: ls -lR bin
+
+      - name: Publish
+        run: npm publish
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}

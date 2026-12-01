@@ -1,0 +1,144 @@
+# CodeCrane
+
+Your codebase as a living construction site.
+
+Software is invisible. A civil engineer can point at a bridge; a programmer
+has nothing to point at. CodeCrane gives your project a body: a small
+pixel-art building in the corner of your screen that grows as you and your
+coding agent write code.
+
+![The floating window: a mountain lodge with a tower crane](docs/codecrane.png)
+
+- Write code and a floor goes up, wall by wall, with a tower crane hauling the material.
+- Delete code and floors come down.
+- Break a test and a crack runs down the facade.
+- Each project gets the building that fits it: an office tower, a mountain lodge, a factory or a stack of prefab containers.
+
+It stays with you for as long as the session runs, and picks up where it left off the next day.
+
+## Start
+
+In a project folder:
+
+```
+npx codecrane
+```
+
+The building appears in the bottom-right corner of your screen. Drag it to
+move it. Right-click it to change its size or quit.
+
+To start it in the background and get your terminal back:
+
+```
+npx codecrane --detach
+npx codecrane stop
+```
+
+## Connect Claude Code
+
+```
+npx codecrane init
+```
+
+This adds hooks to the project's personal Claude Code settings
+(`.claude/settings.local.json`) and a skill. From then on, while Claude Code
+works in the project:
+
+- the building shows when the agent is at work,
+- failing tests show up as cracks, and clear when the tests pass again.
+
+Then, in Claude Code, run `/codecrane-blueprint`. The agent reads the project
+and picks the building type that fits its character. Without this, the type is
+guessed from the project's size.
+
+`npx codecrane init --remove` takes all of it out again and leaves your other
+settings as they were.
+
+### If you are an agent setting this up for someone
+
+Run these in the project root. Neither needs input.
+
+```
+npx -y codecrane init
+npx -y codecrane --detach
+```
+
+Then pick the building: read the README and the main manifest, choose one of
+`tower`, `cabin`, `factory` or `prefab`, and write
+`.codecrane/blueprint.json` as `{"archetype": "...", "reason": "one sentence"}`.
+
+## What becomes what
+
+| In the code | In the building |
+| --- | --- |
+| Lines of code | Floors |
+| Number of files | Footprint |
+| Top-level folders | The main building and its wings |
+| Failing tests | Cracks in the facade |
+| The agent is working | Lights on in the crane cab; factory chimneys smoke |
+| Code deleted | Floors taken down |
+
+A folder that holds most of the code (think `src/`) is opened into its own
+subfolders, so a project does not collapse into one block. The five largest
+folders get a building each; the rest share the last one.
+
+Lines are counted in source, markup and documentation files. Data files (JSON,
+CSV), generated files, anything in `.gitignore`, and files over 512 KB are left
+out.
+
+## Options
+
+```
+codecrane [folder] [options]      Show a project as a building.
+codecrane stop [folder]           Stop the building for that project.
+codecrane init [folder]           Connect Claude Code to it.
+codecrane init [folder] --remove  Undo init.
+
+  --detach      Start in the background and return.
+  --browser     Use a browser tab instead of the floating window.
+  --no-open     Show nothing; just serve the page.
+  --port N      Port for the local page (default 4747).
+```
+
+## What it touches
+
+CodeCrane runs entirely on your machine.
+
+- It reads your project's files to count lines. It sends nothing anywhere.
+- It serves one page on `127.0.0.1`, reachable only from your computer.
+- It writes to `.codecrane/` in your project: `blueprint.json` (the building
+  type, meant to be committed) and runtime state that it keeps out of git.
+- `init` writes to `.claude/` in your project, as described above.
+- It never runs your tests. It reads the result when your agent runs them.
+
+## Platforms
+
+| System | Floating window |
+| --- | --- |
+| macOS 12 or later | Yes |
+| Windows 10 or later | Yes (needs WebView2, which Windows 10 and 11 normally have) |
+| Linux, X11 | Yes (needs WebKitGTK 4.1) |
+| Linux, Wayland | The window opens, but Wayland does not let a window place itself or stay on top |
+
+Where there is no floating window, `codecrane` opens the building in a browser tab.
+
+Requires Node.js 20 or later.
+
+## Development
+
+```
+npm install
+npm run dev              # the renderer demo, with fake data
+npm run live             # run from source against this folder
+npm test                 # unit tests
+npm run build:window     # the macOS window (Swift)
+npm run build:window:tauri   # the Windows and Linux window (Rust, Tauri)
+npm run test:window      # the window checks itself on screen
+```
+
+The renderer draws every pixel in code; there are no image assets.
+`PLAN.md` records how the project was built and what is still open.
+
+## License
+
+MIT

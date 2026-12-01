@@ -1,0 +1,50 @@
+{
+  "name": "codecrane",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Your codebase as a living construction site: a pixel-art building in the corner of your screen that grows as you and your coding agent write code.",
+  "keywords": [
+    "claude-code",
+    "coding-agent",
+    "visualization",
+    "pixel-art",
+    "developer-tools",
+    "code-city",
+    "companion"
+  ],
+  "license": "MIT",
+  "type": "module",
+  "bin": {
+    "codecrane": "lib/cli.js"
+  },
+  "files": [
+    "lib",
+    "dist",
+    "bin",
+    "README.md",
+    "LICENSE"
+  ],
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "dev": "vite",
+    "typecheck": "tsc --noEmit",
+    "build:pages": "vite build",
+    "build:lib": "vite build -c vite.cli.config.ts && vite build -c vite.hook.config.ts",
+    "build": "tsc --noEmit && npm run build:pages && npm run build:lib",
+    "build:window": "sh scripts/build-window-macos.sh",
+    "build:window:tauri": "cargo build --release --manifest-path native/tauri/Cargo.toml",
+    "collect:bin": "node scripts/collect-bin.ts",
+    "test": "node --test \"src/**/*.test.ts\"",
+    "test:window": "node scripts/window-selftest.ts",
+    "test:window:rust": "cargo test --release --manifest-path native/tauri/Cargo.toml",
+    "live": "vite build && node src/core/cli.ts",
+    "prepack": "npm run build"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.11",
+    "typescript": "^7.0.2",
+    "vite": "^8.4.0"
+  }
+}

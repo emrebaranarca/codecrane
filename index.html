@@ -1,0 +1,188 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>CodeCrane — renderer demo</title>
+    <style>
+      :root {
+        --bg: #14151f;
+        --panel: #1c1e2c;
+        --line: #2c2f44;
+        --text: #e6e8f2;
+        --dim: #8e93ad;
+        --accent: #f6c445;
+        color-scheme: dark;
+      }
+      * { box-sizing: border-box; }
+      html, body { height: 100%; margin: 0; }
+      body {
+        display: flex;
+        background: var(--bg);
+        color: var(--text);
+        font: 13px/1.45 ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+      }
+      canvas { image-rendering: pixelated; display: block; }
+
+      #stage {
+        flex: 1;
+        min-width: 0;
+        position: relative;
+        display: flex;
+        align-items: flex-end;
+        justify-content: center;
+        padding: 24px 24px 32px;
+        background: radial-gradient(120% 90% at 50% 100%, #23263a 0%, var(--bg) 70%);
+        overflow: hidden;
+      }
+      #status {
+        position: absolute;
+        top: 16px;
+        left: 20px;
+        color: var(--dim);
+      }
+      #status b { color: var(--accent); font-weight: 600; }
+
+      #widget {
+        position: absolute;
+        right: 20px;
+        top: 16px;
+        width: 220px;
+        height: 280px;
+        border: 1px solid var(--line);
+        border-radius: 12px;
+        background: rgba(20, 21, 31, 0.92);
+        box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+        display: flex;
+        flex-direction: column;
+        overflow: hidden;
+      }
+      #widget header {
+        padding: 6px 10px;
+        font-size: 11px;
+        color: var(--dim);
+        border-bottom: 1px solid var(--line);
+      }
+      #widget .view {
+        flex: 1;
+        min-height: 0;
+        display: flex;
+        align-items: flex-end;
+        justify-content: center;
+        padding: 6px;
+      }
+
+      aside {
+        width: 300px;
+        flex: none;
+        padding: 20px;
+        background: var(--panel);
+        border-left: 1px solid var(--line);
+        overflow-y: auto;
+      }
+      h1 { font-size: 15px; margin: 0 0 2px; letter-spacing: 0.02em; }
+      h1 span { color: var(--accent); }
+      .sub { color: var(--dim); margin: 0 0 18px; }
+      h2 {
+        font-size: 11px;
+        font-weight: 600;
+        text-transform: uppercase;
+        letter-spacing: 0.08em;
+        color: var(--dim);
+        margin: 20px 0 8px;
+      }
+      .row { display: flex; flex-wrap: wrap; gap: 6px; }
+      button {
+        font: inherit;
+        color: var(--text);
+        background: #262a3d;
+        border: 1px solid var(--line);
+        border-radius: 6px;
+        padding: 6px 10px;
+        cursor: pointer;
+      }
+      button:hover { background: #30354d; }
+      button:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+      button[aria-pressed="true"] {
+        background: var(--accent);
+        border-color: var(--accent);
+        color: #1a1c2c;
+      }
+      table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+      th, td { padding: 4px 0; text-align: right; }
+      th:first-child, td:first-child { text-align: left; }
+      th { color: var(--dim); font-weight: 400; border-bottom: 1px solid var(--line); }
+      td.swatch::before {
+        content: "";
+        display: inline-block;
+        width: 8px;
+        height: 8px;
+        margin-right: 6px;
+        background: var(--c);
+      }
+      .note { color: var(--dim); margin-top: 8px; }
+    </style>
+  </head>
+  <body>
+    <main id="stage">
+      <div id="status"></div>
+      <canvas id="main"></canvas>
+      <div id="widget">
+        <header>corner window preview</header>
+        <div class="view"><canvas id="mini"></canvas></div>
+      </div>
+    </main>
+    <aside>
+      <h1>Code<span>Crane</span></h1>
+      <p class="sub">Renderer demo, fake data</p>
+
+      <h2>Agent</h2>
+      <div class="row">
+        <button id="write">Write code</button>
+        <button id="module">New folder</button>
+        <button id="delete">Delete code</button>
+        <button id="auto" aria-pressed="false">Auto session</button>
+      </div>
+
+      <h2>Tests</h2>
+      <div class="row">
+        <button id="break">Break a test</button>
+        <button id="fix">Fix tests</button>
+      </div>
+
+      <h2>Speed</h2>
+      <div class="row" id="speed">
+        <button data-speed="1" aria-pressed="true">1x</button>
+        <button data-speed="4" aria-pressed="false">4x</button>
+        <button data-speed="12" aria-pressed="false">12x</button>
+      </div>
+
+      <h2>Building type</h2>
+      <div class="row" id="type">
+        <button data-type="tower" aria-pressed="true">Tower</button>
+        <button data-type="cabin" aria-pressed="false">Lodge</button>
+        <button data-type="factory" aria-pressed="false">Factory</button>
+        <button data-type="prefab" aria-pressed="false">Prefab</button>
+      </div>
+      <p class="note">In the real thing the agent reads the project and picks this.</p>
+
+      <h2>Start from</h2>
+      <div class="row">
+        <button data-preset="script">Script</button>
+        <button data-preset="app">Small app</button>
+        <button data-preset="service">Service</button>
+        <button data-preset="big">Large app</button>
+      </div>
+
+      <h2>Project</h2>
+      <table>
+        <thead>
+          <tr><th>folder</th><th>files</th><th>lines</th><th>floors</th></tr>
+        </thead>
+        <tbody id="stats"></tbody>
+      </table>
+      <p class="note" id="tests"></p>
+    </aside>
+    <script type="module" src="/src/demo/main.ts"></script>
+  </body>
+</html>

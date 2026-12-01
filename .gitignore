@@ -1,0 +1,9 @@
+node_modules
+dist
+lib
+bin
+native/macos/build
+native/tauri/target
+native/tauri/gen
+*.tgz
+.DS_Store

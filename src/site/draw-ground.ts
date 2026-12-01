@@ -1,0 +1,58 @@
+import { type Color, type PixelBuffer, shade } from '../engine/pixels';
+import { hash3 } from '../engine/hash';
+import { C, L } from './palette';
+
+/** Thickness of the soil slab the plot sits on, in pixels. */
+export const SOIL = 6;
+
+export interface Rect {
+  x0: number;
+  y0: number;
+  x1: number;
+  y1: number;
+}
+
+/** Surface colors of a plot. Each function gets a cell and a stable random number for it. */
+export interface GroundTheme {
+  /** The two-cell rim around the plot. */
+  border(x: number, y: number, h: number): Color;
+  /** Everything inside the rim that is not a pad or the walkway. */
+  yard(x: number, y: number, h: number): Color;
+}
+
+/** A grass rim, shared by every theme. */
+export const grass = (_x: number, _y: number, h: number): Color =>
+  h < 0.1 ? C.lime : h > 0.9 ? C.teal : C.green;
+
+/** The plot: rim, yard, concrete pads under the buildings, and an optional walkway. */
+export function drawGround(
+  pb: PixelBuffer,
+  b: Rect,
+  pads: Rect[],
+  theme: GroundTheme,
+  path: { x0: number; x1: number; y0: number } | null = null,
+): void {
+  const padDark = shade(C.concrete, 0.9);
+  pb.top(b.x0, b.x1, b.y0, b.y1, 0, (x, y) => {
+    for (const p of pads) {
+      if (x >= p.x0 && x < p.x1 && y >= p.y0 && y < p.y1) {
+        return x === p.x0 || y === p.y0 ? padDark : C.concrete;
+      }
+    }
+    const h = hash3(x, y, 7);
+    if (path !== null && x >= path.x0 && x < path.x1 && y >= path.y0 && y < b.y1 - 1) {
+      return h < 0.2 ? C.dirtDark : C.dirt;
+    }
+    const rim = x < b.x0 + 2 || x >= b.x1 - 2 || y < b.y0 + 2 || y >= b.y1 - 2;
+    return rim ? theme.border(x, y, h) : theme.yard(x, y, h);
+  });
+
+  const side = (light: number) => (u: number, v: number) => {
+    if (v === SOIL - 1) return shade(C.green, light - 0.1);
+    const stone = hash3(u, v, 3) > 0.93;
+    if (v >= 2) return shade(stone ? C.soilDark : C.soil, light);
+    return shade(C.soilDark, light);
+  };
+  pb.left(b.x0, b.x1, b.y1, -SOIL, 0, side(L.left + 0.08));
+  pb.right(b.x1, b.y0, b.y1, -SOIL, 0, side(L.right + 0.08));
+}

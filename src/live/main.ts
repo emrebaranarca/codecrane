@@ -1,0 +1,61 @@
+// The live page: draws the project the local service is watching.
+
+import type { SiteState } from '../core/server';
+import { ARCHETYPES } from '../site/arch';
+import { Site } from '../site/site';
+import { blit, startLoop } from '../ui/loop';
+
+const el = <T extends HTMLElement>(id: string): T => document.getElementById(id) as T;
+
+// The floating window asks for a bare page it can lay over the desktop.
+if (new URLSearchParams(location.search).get('view') === 'window') {
+  document.body.dataset.view = 'window';
+}
+
+const site = new Site();
+const canvas = el<HTMLCanvasElement>('view');
+let ready = false;
+
+function apply(state: SiteState): void {
+  site.archetype = state.archetype;
+  site.agentActive = state.agentActive;
+  site.setMetrics(state.metrics);
+  // The code that already exists is already built. Only later changes animate.
+  if (!ready) {
+    site.settle();
+    ready = true;
+    // Draw now instead of waiting for the next animation tick, which a background window may delay.
+    blit(canvas, site.render());
+  }
+  document.title = `${state.name} — CodeCrane`;
+  el('name').textContent = state.name;
+  const failing = state.metrics.failingTests;
+  el('facts').textContent =
+    `${state.loc.toLocaleString('en-US')} lines · ${state.files} files · ` +
+    ARCHETYPES[state.archetype].label.toLowerCase() +
+    (failing > 0 ? ` · ${failing} failing test${failing === 1 ? '' : 's'}` : '') +
+    (state.agentActive ? ' · agent at work' : '');
+  el('caption').dataset.agent = String(state.agentActive);
+  el('facts').title = state.reason ?? (state.chosen ? '' : 'Building type guessed from project size');
+}
+
+const source = new EventSource('/events');
+source.onmessage = (e) => {
+  el('caption').dataset.link = 'up';
+  apply(JSON.parse(e.data) as SiteState);
+};
+// EventSource reconnects by itself; this only tells the user it is trying.
+source.onerror = () => {
+  el('caption').dataset.link = 'down';
+};
+
+startLoop({
+  site: () => site,
+  onFrame: (frame) => {
+    if (!ready) return;
+    blit(canvas, frame);
+    el('caption').dataset.busy = String(site.busy);
+    // A window that frames this page cannot look inside it, so say when a frame is up.
+    if (window.parent !== window) window.parent.postMessage('codecrane:drawn', '*');
+  },
+});

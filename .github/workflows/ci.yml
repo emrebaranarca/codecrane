@@ -1,0 +1,89 @@
+name: CI
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+
+jobs:
+  build:
+    name: ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-latest, windows-latest, ubuntu-latest]
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci
+      - name: Type-check and build the pages
+        run: npm run build
+      - name: Unit tests
+        run: npm test
+
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: native/tauri
+
+      # What Tauri needs to build on Linux, plus a virtual screen for the window test.
+      - name: Linux packages
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev build-essential curl wget file \
+            libxdo-dev libssl-dev libayatana-appindicator3-dev librsvg2-dev xvfb openbox
+
+      - name: Window placement tests (Rust)
+        run: npm run test:window:rust
+      - name: Build the Tauri window
+        run: npm run build:window:tauri
+
+      - name: Build the Swift window
+        if: runner.os == 'macOS'
+        run: npm run build:window
+
+      # Each window opens for a few seconds and checks itself: placement,
+      # dragging, resizing, and that the page loads and draws.
+      - name: Window self-test (macOS, Swift)
+        if: runner.os == 'macOS'
+        run: npm run test:window
+      - name: Window self-test (macOS, Tauri)
+        if: runner.os == 'macOS'
+        run: npm run test:window -- tauri
+      - name: Window self-test (Windows)
+        if: runner.os == 'Windows'
+        run: npm run test:window
+      # A virtual screen with a bare window manager is not a real desktop, so a
+      # failure here is reported but does not fail the build until this step has
+      # been seen to pass.
+      - name: Window self-test (Linux)
+        if: runner.os == 'Linux'
+        continue-on-error: true
+        run: xvfb-run -a sh -c 'openbox & sleep 1; npm run test:window'
+
+      # The package as it would be published, installed into an empty folder and run.
+      - name: Pack and run the packed program
+        shell: bash
+        run: |
+          npm run collect:bin
+          npm pack
+          mkdir "$RUNNER_TEMP/try" && cd "$RUNNER_TEMP/try"
+          npm init -y > /dev/null
+          npm install "$GITHUB_WORKSPACE"/codecrane-*.tgz
+          npx codecrane --version
+          npx codecrane init
+          npx codecrane init --remove
+
+      - name: Keep the built window
+        uses: actions/upload-artifact@v4
+        with:
+          name: codecrane-window-${{ runner.os }}
+          path: bin/
+          if-no-files-found: error

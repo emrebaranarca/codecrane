@@ -1,0 +1,17 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "codecrane-demo",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": ["run", "dev"],
+      "port": 5173
+    },
+    {
+      "name": "codecrane-live",
+      "runtimeExecutable": "node",
+      "runtimeArgs": ["src/core/cli.ts", "--no-open", "--port", "4747"],
+      "port": 4747
+    }
+  ]
+}

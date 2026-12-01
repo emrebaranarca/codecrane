@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>CodeCrane</title>
+    <style>
+      :root {
+        --bg: #14151f;
+        --text: #e6e8f2;
+        --dim: #8e93ad;
+        --accent: #f6c445;
+        --down: #b13e53;
+        color-scheme: dark;
+      }
+      html, body { height: 100%; margin: 0; }
+      body {
+        display: flex;
+        flex-direction: column;
+        background: radial-gradient(120% 90% at 50% 100%, #23263a 0%, var(--bg) 70%);
+        color: var(--text);
+        font: 12px/1.4 ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+        overflow: hidden;
+      }
+      #stage {
+        flex: 1;
+        min-height: 0;
+        display: flex;
+        align-items: flex-end;
+        justify-content: center;
+        padding: 12px 12px 4px;
+      }
+      canvas { image-rendering: pixelated; display: block; }
+      #caption {
+        display: flex;
+        align-items: baseline;
+        gap: 8px;
+        padding: 6px 12px 10px;
+        white-space: nowrap;
+      }
+      #dot {
+        flex: none;
+        width: 7px;
+        height: 7px;
+        border-radius: 50%;
+        background: var(--dim);
+        align-self: center;
+      }
+      #caption[data-agent="true"] #dot { background: #41a6f6; }
+      #caption[data-busy="true"] #dot { background: var(--accent); }
+      #caption[data-link="down"] #dot { background: var(--down); }
+      #name { font-weight: 600; }
+      #facts { color: var(--dim); overflow: hidden; text-overflow: ellipsis; }
+
+      /* Inside the floating window: no backdrop, so the building stands on the desktop. */
+      body[data-view="window"] { background: none; }
+      body[data-view="window"] #stage { padding: 4px 4px 2px; }
+      body[data-view="window"] #caption {
+        align-self: center;
+        max-width: calc(100% - 8px);
+        box-sizing: border-box;
+        margin: 0 4px 4px;
+        padding: 3px 9px;
+        border-radius: 9px;
+        background: rgba(20, 21, 31, 0.78);
+        font-size: 11px;
+      }
+    </style>
+  </head>
+  <body>
+    <main id="stage"><canvas id="view"></canvas></main>
+    <footer id="caption" data-link="up" data-busy="false">
+      <span id="dot"></span>
+      <span id="name"></span>
+      <span id="facts"></span>
+    </footer>
+    <script type="module" src="/src/live/main.ts"></script>
+  </body>
+</html>

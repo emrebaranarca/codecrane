@@ -1,0 +1,64 @@
+import type { Color, PixelBuffer } from '../engine/pixels';
+import type { Rect } from './draw-ground';
+
+/** Floor height in pixels. */
+export const FH = 8;
+
+export type ArchetypeId = 'tower' | 'cabin' | 'factory' | 'prefab';
+
+/** Paint for a wall: (u, v) are pixel column and pixel height within one floor. */
+export type FacePaint = (u: number, v: number) => number;
+
+/** One building volume: the main building or a wing. */
+export interface MassView {
+  slot: number;
+  seed: number;
+  x: number;
+  y: number;
+  w: number;
+  d: number;
+  /** Floors standing right now. Fractional while a floor is going up or coming down. */
+  built: number;
+  /** Floors the code calls for. */
+  target: number;
+  wall: Color;
+  /** Pixel column of the door's center on the left face, or -1 for no door. */
+  door: number;
+  /** Crack pixels, keyed with crackKey. */
+  cracks: Set<number> | null;
+  /** Changes every few seconds so a few windows switch on and off. */
+  lightTick: number;
+  blink: boolean;
+  time: number;
+  /** True while the site is building or demolishing. */
+  active: boolean;
+}
+
+/** Everything around the buildings. */
+export interface Scene {
+  bounds: Rect;
+  /** Side length of the main building. */
+  tw: number;
+  pile: { x: number; y: number };
+  hut: { x: number; y: number };
+  /** Walkway from the front door to the plot edge, if a door is visible. */
+  path: { x0: number; x1: number; y0: number } | null;
+  time: number;
+  active: boolean;
+}
+
+/** A kind of building. The layout is shared; the look and the growth caps are not. */
+export interface Archetype {
+  id: ArchetypeId;
+  label: string;
+  /** Wall colors, one per slot. */
+  walls: readonly Color[];
+  /** Most floors for the main building and for a wing. Growth past the cap widens the footprint. */
+  cap: readonly [number, number];
+  /** Pixels the crane keeps above the tallest floor, to clear the roof. */
+  clearance(floors: number): number;
+  facade(m: MassView, floor: number, face: 0 | 1): FacePaint;
+  roof(pb: PixelBuffer, m: MassView, z: number): void;
+  ground(pb: PixelBuffer, s: Scene, pads: Rect[]): void;
+  props(pb: PixelBuffer, s: Scene): void;
+}

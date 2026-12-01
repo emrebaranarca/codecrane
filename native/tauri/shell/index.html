@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <!-- Matches the framed page. A mismatch would make the frame paint an opaque backdrop. -->
+    <meta name="color-scheme" content="dark" />
+    <title>CodeCrane</title>
+    <style>
+      html, body { margin: 0; height: 100%; background: transparent; overflow: hidden; }
+      #page { position: fixed; inset: 0; width: 100%; height: 100%; border: 0; background: transparent; }
+      /* Sits over the page: a drag moves the window, a right-click opens the menu. */
+      #grab { position: fixed; inset: 0; }
+    </style>
+  </head>
+  <body>
+    <iframe id="page" title="CodeCrane"></iframe>
+    <div id="grab" data-tauri-drag-region></div>
+    <script src="shell.js"></script>
+  </body>
+</html>
