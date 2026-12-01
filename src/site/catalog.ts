@@ -28,7 +28,60 @@ export const K = {
   hut: 15,
 } as const;
 
-export type ArchetypeName = 'tower' | 'cabin' | 'factory' | 'prefab';
+/**
+ * The kinds of building, and what kind of project each one is for. Everything
+ * that names or describes a kind (the command line, the agent instructions,
+ * the editor extension, the demo) reads it from here.
+ */
+export const KINDS = {
+  tower: {
+    label: 'Office tower',
+    fits: 'a product with many parts and layers that keeps growing: web and mobile apps, platforms, monorepos',
+  },
+  cabin: {
+    label: 'Mountain lodge',
+    fits: 'something small, personal and crafted: a hobby project, a personal site, a small focused app',
+  },
+  factory: {
+    label: 'Factory',
+    fits: 'something that processes: backend services, APIs, pipelines, queue workers, compilers, build tooling',
+  },
+  prefab: {
+    label: 'Prefab',
+    fits: 'quick and temporary: a handful of scripts, dotfiles, a prototype, an experiment',
+  },
+  castle: {
+    label: 'Castle',
+    fits: 'games, and anything that guards: authentication, security, access control',
+  },
+  library: {
+    label: 'Library',
+    fits: 'code other people build on: a library, a package, an SDK, a framework',
+  },
+  datacenter: {
+    label: 'Data center',
+    fits: 'data and machine learning: models, training, analytics, storage, infrastructure',
+  },
+  lighthouse: {
+    label: 'Lighthouse',
+    fits: 'one tool that does one job: a command-line tool, a utility, a monitor, a bot',
+  },
+} as const;
+
+export type ArchetypeName = keyof typeof KINDS;
+
+/** Every kind of building, in the order they are offered. */
+export const KIND_NAMES = Object.keys(KINDS) as ArchetypeName[];
+
+/** The kinds as a list, one to a line: its name and what kind of project it is for. */
+export function describeKinds(indent = ''): string {
+  return KIND_NAMES.map((name) => `${indent}- \`${name}\`: ${KINDS[name].fits}.`).join('\n');
+}
+
+/** The kinds in a sentence: "tower, cabin or prefab". */
+export function kindsInWords(): string {
+  return `${KIND_NAMES.slice(0, -1).join(', ')} or ${KIND_NAMES[KIND_NAMES.length - 1]}`;
+}
 
 interface Option {
   name: string;
@@ -119,6 +172,71 @@ export const CATALOG = {
       ],
     },
     stripe: { key: K.trim, options: names('none', 'white', 'red', 'navy', 'sand', 'black', 'orange') },
+  },
+  castle: {
+    palette: {
+      key: K.palette,
+      options: [
+        { name: 'gray stone', fits: 'a classic: role-playing games, strategy, anything medieval' },
+        { name: 'sandstone', fits: 'adventure and exploration games, desert or ancient settings' },
+        { name: 'basalt', fits: 'security tooling, hardening, anything that expects to be attacked' },
+        { name: 'white marble', fits: 'identity and sign-in: clean, official, trusted' },
+        { name: 'red sandstone', fits: 'action games, combat, competitive play' },
+        { name: 'mossy', fits: 'an old, well-defended codebase that has stood for years' },
+        { name: 'ice', fits: 'puzzle games, calm or wintry worlds' },
+        { name: 'obsidian', fits: 'dark fantasy, horror, cryptography and secrets' },
+      ],
+    },
+    roof: { key: K.roofColor, options: names('blue', 'red', 'green', 'purple', 'gold', 'charcoal') },
+    flag: { key: K.accent, options: names('red', 'blue', 'gold', 'green', 'white', 'purple') },
+  },
+  library: {
+    palette: {
+      key: K.palette,
+      options: [
+        { name: 'marble', fits: 'a standard, foundational library that many projects depend on' },
+        { name: 'limestone', fits: 'a general-purpose utility library' },
+        { name: 'sandstone', fits: 'a warm, approachable library with good documentation' },
+        { name: 'granite', fits: 'low-level, performance-critical code' },
+        { name: 'red brick', fits: 'a long-established, conservative package' },
+        { name: 'rose marble', fits: 'UI components, design systems' },
+        { name: 'green stone', fits: 'science, mathematics, numerical code' },
+        { name: 'black and gold', fits: 'a framework: opinionated, structural, the thing others are built inside' },
+      ],
+    },
+    roof: { key: K.roofColor, options: names('copper', 'terracotta', 'slate', 'lead', 'gold') },
+  },
+  datacenter: {
+    palette: {
+      key: K.palette,
+      options: [
+        { name: 'white', fits: 'modern machine learning: training, models, inference' },
+        { name: 'gray', fits: 'storage, backups, archives' },
+        { name: 'black', fits: 'high-performance computing, GPUs, heavy number crunching' },
+        { name: 'navy', fits: 'databases and data warehouses' },
+        { name: 'sand', fits: 'analytics, reporting, dashboards' },
+        { name: 'green', fits: 'infrastructure as code, cloud, orchestration' },
+        { name: 'orange', fits: 'streaming data, events, real-time systems' },
+        { name: 'two tone', fits: 'a data platform that does a bit of everything' },
+      ],
+    },
+    lights: { key: K.accent, options: names('green', 'blue', 'amber', 'magenta', 'cyan', 'white') },
+  },
+  lighthouse: {
+    palette: {
+      key: K.palette,
+      options: [
+        { name: 'red bands', fits: 'a classic command-line tool' },
+        { name: 'black bands', fits: 'a monitor or watchdog: something that keeps an eye out' },
+        { name: 'blue bands', fits: 'a network or API client' },
+        { name: 'yellow bands', fits: 'a linter, a checker, something that warns' },
+        { name: 'brick', fits: 'an old, trusted utility' },
+        { name: 'plain white', fits: 'a small, minimal tool' },
+        { name: 'green bands', fits: 'a bot or an automation that runs on its own' },
+        { name: 'orange bands', fits: 'a developer tool: a generator, a formatter, a helper' },
+      ],
+    },
+    roof: { key: K.roofColor, options: names('red', 'black', 'green', 'blue', 'copper') },
   },
 } as const satisfies Record<ArchetypeName, Record<string, Field>>;
 

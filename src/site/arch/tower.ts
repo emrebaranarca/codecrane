@@ -1,9 +1,10 @@
 import { type Color, type PixelBuffer, hex, shade } from '../../engine/pixels';
 import { hash3 } from '../../engine/hash';
-import type { Archetype, MassView } from '../archetype';
+import type { Archetype } from '../archetype';
 import { drawGround, grass } from '../draw-ground';
 import { drawBricks, drawHut, drawSurroundings, drawTree } from '../draw-props';
 import { C, L } from '../palette';
+import { pyramid } from '../shapes';
 import { CATALOG, inOrder } from '../catalog';
 import { K } from '../traits';
 
@@ -57,25 +58,6 @@ const ROOF = Object.fromEntries(CATALOG.tower.roof.options.map((o, i) => [o.name
   (typeof CATALOG.tower.roof.options)[number]['name'],
   number
 >;
-
-/** A stepped pyramid of the given color, for a crown. Returns its height. */
-function pyramid(pb: PixelBuffer, m: MassView, z: number, color: Color, inset: number): number {
-  let k = 0;
-  for (; m.w - 2 * (inset + k) > 0 && m.d - 2 * (inset + k) > 0; k++) {
-    pb.box(
-      m.x + inset + k,
-      m.y + inset + k,
-      z + k * 2,
-      m.w - 2 * (inset + k),
-      m.d - 2 * (inset + k),
-      2,
-      color,
-      shade(color, L.left),
-      shade(color, L.right),
-    );
-  }
-  return k * 2;
-}
 
 function needle(pb: PixelBuffer, x: number, y: number, z: number, height: number, blink: boolean): void {
   for (let k = 0; k < height; k++) pb.point(x, y, z + k, C.dusk);
@@ -201,7 +183,7 @@ export const tower: Archetype = {
       if (m.w >= 12) tier(4, rz + 6, 5);
       if (tall) needle(pb, cx, cy, rz + (m.w >= 12 ? 11 : 6), 8, m.blink);
     } else if (kind === ROOF.pyramid) {
-      const height = pyramid(pb, m, rz, crown, 1);
+      const height = pyramid(pb, m.x + 1, m.y + 1, rz, m.w - 2, m.d - 2, crown);
       if (tall) needle(pb, cx, cy, rz + height, 6, m.blink);
     } else if (kind === ROOF.garden) {
       drawBushOnRoof(pb, m.x + 2, m.y + 2, rz);

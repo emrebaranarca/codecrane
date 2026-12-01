@@ -12,7 +12,7 @@ coding agent write code.
 - Write code and a floor goes up, wall by wall, with a tower crane hauling the material.
 - Delete code and floors come down.
 - Break a test and a crack runs down the facade.
-- Each project gets the building that fits it: an office tower, a mountain lodge, a factory or a stack of prefab containers.
+- Each project gets the building that fits it: an office tower, a mountain lodge, a factory, a stack of prefab containers, a castle, a library, a data center or a lighthouse.
 - No two projects look alike. A project's own fingerprint picks its colors, windows, roof and surroundings, and it always gets the same building back.
 
 It stays with you for as long as the session runs, and picks up where it left off the next day.
@@ -94,6 +94,18 @@ whose hooks do not report test output (Antigravity), from an agent CodeCrane
 has no hooks for, or from you.
 
 `codecrane blueprint` chooses the building type, or shows the current one.
+
+| Type | For |
+| --- | --- |
+| `tower` | A product with many parts and layers that keeps growing: web and mobile apps, platforms, monorepos |
+| `cabin` | Something small, personal and crafted: a hobby project, a personal site, a small focused app |
+| `factory` | Something that processes: backend services, APIs, pipelines, queue workers, compilers, build tooling |
+| `prefab` | Quick and temporary: a handful of scripts, dotfiles, a prototype, an experiment |
+| `castle` | Games, and anything that guards: authentication, security, access control |
+| `library` | Code other people build on: a library, a package, an SDK, a framework |
+| `datacenter` | Data and machine learning: models, training, analytics, storage, infrastructure |
+| `lighthouse` | One tool that does one job: a command-line tool, a utility, a monitor, a bot |
+
 It can also give the building character:
 
 ```
@@ -119,7 +131,7 @@ npx -y codecrane --detach
 ```
 
 Then pick the building: read the README and the main manifest, choose one of
-`tower`, `cabin`, `factory` or `prefab`, and run
+the types in the table above, and run
 `npx -y codecrane blueprint <type> --reason "one sentence"`.
 
 ## In your editor
@@ -147,7 +159,7 @@ The floating window works beside any editor in the meantime: it sits on top of i
 | Number of files | Footprint |
 | Top-level folders | The main building and its wings |
 | Failing tests | Cracks in the facade |
-| The agent is working | Lights on in the crane cab; factory chimneys smoke |
+| The agent is working | Lights on in the crane cab; factory chimneys smoke, the data center's status lights race, the lighthouse turns its beam faster |
 | Code deleted | Floors taken down |
 
 Size and shape come from the code. The look comes from the project itself:
@@ -155,7 +167,8 @@ its fingerprint is taken from the repository's first commit, so every clone of
 a project draws the same building, and two projects with the same amount of
 code still look different. There are thousands of combinations of wall
 colors, window shapes, roofs and surroundings for each kind of building, and
-millions for the tower.
+millions for the tower. A castle gets its own stone, roofs, flags and moat; a
+lighthouse its own bands, lantern and rock in the sea.
 
 A folder that holds most of the code (think `src/`) is opened into its own
 subfolders, so a project does not collapse into one block. The five largest

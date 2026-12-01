@@ -14,17 +14,12 @@ import { type RunningServer, startServer } from '../../src/core/server.ts';
 import { updateStatus } from '../../src/core/status.ts';
 import { findProject } from '../../src/core/testrun.ts';
 import type { ArchetypeId } from '../../src/site/archetype.ts';
+import { KINDS } from '../../src/site/catalog.ts';
 import { Tail, captureResult, emptyHtml, isWatchedCommand, viewHtml } from './capture.ts';
 
 const VIEW_ID = 'codecrane.building';
 const DEFAULT_PORT = 4747;
 
-const TYPES: Record<ArchetypeId, string> = {
-  tower: 'A product with many parts that keeps growing',
-  cabin: 'Small, personal, crafted: a library, a CLI tool, a hobby project',
-  factory: 'Something that processes: services, APIs, pipelines, build tooling',
-  prefab: 'Scripts, prototypes, experiments',
-};
 
 /** What the extension exposes to tests and to other extensions. */
 export interface Api {
@@ -103,7 +98,7 @@ export function activate(context: vscode.ExtensionContext): Api {
       // Called from the palette: ask. Called with arguments: just do it.
       if (archetype === undefined) {
         const picked = await vscode.window.showQuickPick(
-          ARCHETYPE_IDS.map((id) => ({ label: id, description: TYPES[id] })),
+          ARCHETYPE_IDS.map((id) => ({ label: id, description: `${KINDS[id].label}: ${KINDS[id].fits}` })),
           { placeHolder: 'What kind of building is this project?' },
         );
         if (picked === undefined) return;

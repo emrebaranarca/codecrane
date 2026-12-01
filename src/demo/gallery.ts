@@ -45,6 +45,43 @@ const ROWS: { type: ArchetypeId; height: number; modules: ModuleMetrics[] }[] = 
       { name: 'tools', files: 2, loc: 110 },
     ],
   },
+  {
+    type: 'castle',
+    height: 260,
+    modules: [
+      { name: 'game', files: 16, loc: 2600 },
+      { name: 'engine', files: 8, loc: 2200 },
+      { name: 'levels', files: 6, loc: 900 },
+      { name: 'tests', files: 5, loc: 500 },
+    ],
+  },
+  {
+    type: 'library',
+    height: 220,
+    modules: [
+      { name: 'src', files: 14, loc: 2400 },
+      { name: 'docs', files: 6, loc: 700 },
+      { name: 'tests', files: 8, loc: 900 },
+    ],
+  },
+  {
+    type: 'datacenter',
+    height: 220,
+    modules: [
+      { name: 'models', files: 12, loc: 2600 },
+      { name: 'data', files: 9, loc: 1300 },
+      { name: 'training', files: 6, loc: 800 },
+      { name: 'eval', files: 4, loc: 400 },
+    ],
+  },
+  {
+    type: 'lighthouse',
+    height: 300,
+    modules: [
+      { name: 'src', files: 7, loc: 1500 },
+      { name: 'cmd', files: 3, loc: 300 },
+    ],
+  },
 ];
 
 const NAMES = [

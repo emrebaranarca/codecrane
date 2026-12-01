@@ -57,7 +57,9 @@ Paket ve komut adı: `codecrane` (`npx codecrane`).
 - [x] **5. Tek komutla kurulum.** `npx codecrane`. Paket hazır ve yerelde denendi; npm'e yayınlanmadı.
 - [ ] **6. Diğer araçlar.** Codex, Antigravity, yerel model kullanan araçlar
       ve IDE kullanıcıları. Ayrıntısı aşağıda, "6. aşama planı" başlığında.
-- [ ] **7. Sonrası.** Terminal görünümü, yeni bina türleri.
+- [ ] **7. Sonrası.** Terminal görünümü, yeni bina türleri. İlk tur (kale,
+      kütüphane, veri merkezi, deniz feneri) yapıldı; ayrıntısı "Yeni bina
+      türleri" başlığında.
 
 ## 1. aşamada yapılanlar
 
@@ -507,7 +509,8 @@ Doğrulama:
 - Galeri sayfası (`npm run dev`, sonra `/gallery.html`): her türden altı
   farklı proje, aynı kodla yan yana. 60 çiftin 60'ı piksel düzeyinde farklı,
   aynı proje yeniden çizildiğinde piksel piksel aynı.
-- Dört türün galerisi tarayıcıda gözle incelendi.
+- Dört türün galerisi tarayıcıda gözle incelendi. (Sonradan eklenen dört tür
+  için "Yeni bina türleri" başlığına bak.)
 - Kimlik için testler: git dışında klasör adı; bir kopya başka klasör adıyla
   aynı kimlik; depo içindeki alt klasör ayrı kimlik; aynı klasör için iki
   servis aynı tohumu verir.
@@ -566,6 +569,75 @@ Sınırlar:
 - Codex bu katmanda da denenmedi.
 - Seçilebilen alanlar sınırlı. Pencere ışığı rengi, sundurma, çevre gibi
   şeyler yalnızca parmak izinden gelir.
+
+## Yeni bina türleri: ilk tur
+
+Dört tür eklendi. Toplam sekiz tür var.
+
+| Tür | Kimin için | Görünüş |
+|---|---|---|
+| Kale (`castle`) | Oyunlar; kimlik doğrulama, güvenlik, erişim denetimi | Taş örgü duvar, mazgallar, parmaklıklı kapı, dört köşe burcu ve (yer varsa) ortada büyük kule, sivri çatılar, dalgalanan bayraklar, hendek ve tahta köprü |
+| Kütüphane (`library`) | Başkalarının üstüne kurduğu kod: kütüphane, paket, SDK, framework | Sütun dizisi arasında uzun pencereler, bronz kapı, basamaklar, iki lamba; çatıda alınlık, kubbe ya da cam piramit |
+| Veri merkezi (`datacenter`) | Veri ve makine öğrenmesi | Penceresiz paneller, durum ışıkları (agent çalışırken hızlanır), çatıda soğutucular (agent çalışırken döner), güneş panelleri, direk ya da su deposu, otopark |
+| Deniz feneri (`lighthouse`) | Tek iş yapan tek araç: CLI, yardımcı araç, izleyici, bot | Denizin ortasında kayalık, yukarı doğru incelen gövde, bantlar, fener odası ve dönen ışık (agent çalışırken hızlanır), bekçi evleri, mavna, şamandıra |
+
+Nasıl yapıldı:
+
+- **Tür listesi tek yerde:** `src/site/catalog.ts` içindeki `KINDS`. Komut
+  satırı, agent'lara verilen not ve skill, editör eklentisi, demo düğmeleri
+  ve ruhsat doğrulaması oradan okur. Yeni tür eklemek için bir `KINDS`
+  satırı, bir `CATALOG` girişi ve `src/site/arch/` altında bir dosya yeter;
+  biri eksikse derleme hata verir.
+- **İçe çekilen katlar:** bir tür katlarını taban alanından içeri çekebilir
+  (`Archetype.inset`). Fenerin gövdesi bununla arsa ne kadar büyürse büyüsün
+  aynı incelikte kalır, dipte genişler, tepede daralır. Çatlaklar yüzün
+  ortasından sayılır, böylece dar katlarda da görünür.
+- **Zemin temaları:** yürüyüş yolu ve arsanın kesit yüzü türe göre
+  boyanabilir (kalenin köprüsü, fenerin iskelesi ve deniz kesiti).
+- **Ortak şekiller:** `src/site/shapes.ts` (piramit çatı, bayrak, su, taş
+  örgü).
+- **Kat sınırları:** kale 6 (ek binalar 3), kütüphane 3 (2), veri merkezi 4
+  (3), deniz feneri 12 (2).
+
+Kombinasyonlar (seçeneklerin çarpımı; ek bina çatıları ve çevre dahil değil):
+
+| Tür | Değişenler | Yaklaşık kombinasyon |
+|---|---|---|
+| Kale | 8 taş ailesi, 5 renk sırası, 6 çatı rengi, 6 bayrak rengi, 3 mazgal biçimi, iri ya da ince taş, sarmaşık | 17 bin |
+| Kütüphane | 8 taş ailesi, 5 renk sırası, 5 çatı rengi, 3 çatı tipi, 4 cam, 4 kapı, 3 friz, 3 bahçe | 86 bin |
+| Veri merkezi | 8 panel ailesi, 5 renk sırası, 6 ışık rengi, 3 kaplama, 3 şerit yeri, 3 çatı donanımı, 3 avlu, 3 kulübe | 58 bin |
+| Deniz feneri | 8 boya, 4 bant düzeni, 5 külah rengi, 5 kapı, 3 ışık rengi, 3 korkuluk, 3 kaya | 21 bin |
+
+Agent adıyla seçebilir: kalede palet, çatı, bayrak; kütüphanede palet, çatı;
+veri merkezinde palet, ışık; fenerde palet, çatı. Her paletin hangi projeye
+uyduğu yazılı (`codecrane blueprint --options castle`).
+
+Doğrulama:
+
+- 159 test geçiyor. Yeni testler: her türün seçenekleri var, ruhsat her türü
+  kabul ediyor, not ve skill her türü anlatıyor.
+- Galeride dört yeni türden altışar proje gözle incelendi; her türde 15
+  çiftin 15'i farklı, yeniden çizim piksel piksel aynı.
+- Tarayıcıda zorlama denemesi: dört yeni tür, altı proje biçimi (tek dosyadan
+  145 bin satıra), 24'er tohum, inşaat, söküm ve çatlaklarla 6 bin kare.
+  Hata yok, tuvalin kenarına taşan piksel yok. Bu deneme elle yapıldı; depoda
+  otomatik bir çizim testi yok, çünkü çizim kodu Node'da değil tarayıcıda
+  çalışıyor.
+- Derlenmiş paketle gerçek bir klasörde: `codecrane blueprint lighthouse`
+  ile fener, sonra `castle` ile kale çizildi; `codecrane test` ile kırılan üç
+  test kalenin duvarında çatlak oldu.
+- Editör eklentisinin testleri (7/7) geçiyor; tür seçici sekiz türü gösterir.
+
+Sınırlar:
+
+- Ana kapı iki ek bina arasındaki dar aralıkta kalabiliyor (ortak yerleşimin
+  eski bir özelliği); kalede kapı ve köprü o zaman zor görünür.
+- Tek katlı fener bir kulübe gibi durur; fener asıl üç kattan sonra fenere
+  benzer.
+- Yeni türler gerçek bir agent oturumunda seçtirilmedi; skill ve not
+  metinleri testle doğrulandı.
+- İkinci tur (baraj, köprü, yel değirmeni, pagoda) yapılmadı. Baraj ve köprü
+  yeni bir yerleşim ister.
 
 ## Bilinen sınırlar
 

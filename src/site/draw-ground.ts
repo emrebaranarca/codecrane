@@ -1,4 +1,4 @@
-import { type Color, type PixelBuffer, shade } from '../engine/pixels';
+import { type Color, type Paint, type PixelBuffer, shade } from '../engine/pixels';
 import { hash3 } from '../engine/hash';
 import { C, L } from './palette';
 
@@ -18,6 +18,10 @@ export interface GroundTheme {
   border(x: number, y: number, h: number): Color;
   /** Everything inside the rim that is not a pad or the walkway. */
   yard(x: number, y: number, h: number): Color;
+  /** The walkway from the front door. Packed dirt unless a theme says otherwise. */
+  walk?(x: number, y: number, h: number): Color;
+  /** The cut edge of the plot, for a given light. Soil under a strip of grass unless a theme says otherwise. */
+  side?(light: number): Paint;
 }
 
 /** A grass rim, shared by every theme. */
@@ -41,6 +45,7 @@ export function drawGround(
     }
     const h = hash3(x, y, 7);
     if (path !== null && x >= path.x0 && x < path.x1 && y >= path.y0 && y < b.y1 - 1) {
+      if (theme.walk !== undefined) return theme.walk(x, y, h);
       return h < 0.2 ? C.dirtDark : C.dirt;
     }
     const rim = x < b.x0 + 2 || x >= b.x1 - 2 || y < b.y0 + 2 || y >= b.y1 - 2;
@@ -53,6 +58,7 @@ export function drawGround(
     if (v >= 2) return shade(stone ? C.soilDark : C.soil, light);
     return shade(C.soilDark, light);
   };
-  pb.left(b.x0, b.x1, b.y1, -SOIL, 0, side(L.left + 0.08));
-  pb.right(b.x1, b.y0, b.y1, -SOIL, 0, side(L.right + 0.08));
+  const edge = theme.side ?? side;
+  pb.left(b.x0, b.x1, b.y1, -SOIL, 0, edge(L.left + 0.08));
+  pb.right(b.x1, b.y0, b.y1, -SOIL, 0, edge(L.right + 0.08));
 }

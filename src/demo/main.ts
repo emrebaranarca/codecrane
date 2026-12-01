@@ -3,7 +3,7 @@
 
 import { strHash } from '../engine/hash';
 import type { ArchetypeId } from '../site/archetype';
-import { CATALOG } from '../site/catalog';
+import { CATALOG, KINDS, KIND_NAMES } from '../site/catalog';
 import type { ModuleMetrics, ProjectMetrics } from '../site/model';
 import { Site } from '../site/site';
 import { blit, startLoop } from '../ui/loop';
@@ -185,6 +185,14 @@ for (const b of document.querySelectorAll<HTMLElement>('#speed button')) {
     press('#speed', b);
     site.speed = currentSpeed();
   };
+}
+// One button per kind of building, from the same list everything else reads.
+for (const name of KIND_NAMES) {
+  const b = document.createElement('button');
+  b.dataset.type = name;
+  b.textContent = KINDS[name].label;
+  b.setAttribute('aria-pressed', 'false');
+  (document.getElementById('type') as HTMLElement).append(b);
 }
 for (const b of document.querySelectorAll<HTMLElement>('#type button')) {
   b.onclick = () => {

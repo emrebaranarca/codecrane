@@ -6,13 +6,13 @@
 import { readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import type { ArchetypeId } from '../site/archetype.ts';
-import { type Style, cleanStyle } from '../site/catalog.ts';
+import { KIND_NAMES, type Style, cleanStyle } from '../site/catalog.ts';
 import type { ProjectMetrics } from '../site/model.ts';
 import { ensureStateDir } from './status.ts';
 
 export const BLUEPRINT_PATH = '.codecrane/blueprint.json';
 
-export const ARCHETYPE_IDS: readonly ArchetypeId[] = ['tower', 'cabin', 'factory', 'prefab'];
+export const ARCHETYPE_IDS: readonly ArchetypeId[] = KIND_NAMES;
 
 export interface Blueprint {
   archetype: ArchetypeId;

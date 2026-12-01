@@ -138,7 +138,7 @@ describe('blueprint', () => {
     });
   });
   test('rejects malformed input', () => {
-    for (const bad of ['', 'nope', 'null', '[]', '{}', '{"archetype":"castle"}', '{"archetype":3}']) {
+    for (const bad of ['', 'nope', 'null', '[]', '{}', '{"archetype":"igloo"}', '{"archetype":3}']) {
       assert.equal(parseBlueprint(bad), null, bad);
     }
   });

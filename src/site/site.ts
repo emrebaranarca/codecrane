@@ -4,7 +4,7 @@ import { ARCHETYPES } from './arch';
 import { type Archetype, type ArchetypeId, FH, type MassView, type Scene } from './archetype';
 import { COUNTER_JIB, type CraneView, drawCrane } from './draw-crane';
 import { type Rect, SOIL } from './draw-ground';
-import { crackKey, drawMass } from './draw-mass';
+import { crackKey, drawMass, insetAt } from './draw-mass';
 import { type ModuleMetrics, type ProjectMetrics, floorsFor, footprintFor } from './model';
 import { type Style, overridesFor } from './catalog';
 import { type Traits, choose, traitsFor } from './traits';
@@ -214,6 +214,12 @@ export class Site {
       pile: { x: MAST_X - 1, y: lay.pileY },
       hut: lay.hut,
       path: lay.path,
+      built: {
+        x0: Math.min(0, ...masses.map((m) => m.x)),
+        y0: Math.min(0, ...masses.map((m) => m.y)),
+        x1: Math.max(lay.tw, ...masses.map((m) => m.x + m.w)),
+        y1: Math.max(lay.tw, ...masses.map((m) => m.y + m.d)),
+      },
       time: this.time,
       active: this.working || this.agentActive,
       traits: this.traits,
@@ -400,19 +406,23 @@ export class Site {
       const d = standing[n % standing.length];
       const seed = this.slots[d.slot].seed;
       const face = hash3(seed, n, 11) < 0.5 ? 0 : 1;
-      const width = 2 * (face === 0 ? d.w : d.d);
+      // Where floors step in, a crack keeps to the width of the narrowest one.
+      let inset = 0;
+      for (let f = 0; f < d.target; f++) inset = Math.max(inset, insetAt(this.arch, d, f));
+      const width = 2 * ((face === 0 ? d.w : d.d) - 2 * inset);
+      const half = width >> 1;
       const height = d.target * FH;
       let u = 2 + Math.floor(hash3(seed, n, 12) * (width - 4));
       const from = Math.min(height - 2, 12 + Math.floor(hash3(seed, n, 13) * 30));
       const to = Math.max(1, from - 10 - Math.floor(hash3(seed, n, 14) * 14));
       const set = this.cracks.get(d.slot) ?? new Set<number>();
       for (let z = from; z >= to; z--) {
-        set.add(crackKey(face, u, z));
+        set.add(crackKey(face, u - half, z));
         const r = hash3(seed + n, z, 15);
         const step = r < 0.3 ? -1 : r > 0.7 ? 1 : 0;
         if (step !== 0) {
           u = Math.max(1, Math.min(width - 2, u + step));
-          set.add(crackKey(face, u, z));
+          set.add(crackKey(face, u - half, z));
         }
       }
       this.cracks.set(d.slot, set);

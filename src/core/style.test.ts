@@ -3,8 +3,20 @@ import { mkdtemp, readFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { after, before, describe, test } from 'node:test';
-import { CATALOG, K, cleanStyle, describeOptions, inOrder, overridesFor, styleProblem } from '../site/catalog.ts';
-import { parseBlueprint, readBlueprint, writeBlueprint } from './blueprint.ts';
+import {
+  CATALOG,
+  K,
+  KINDS,
+  KIND_NAMES,
+  cleanStyle,
+  describeKinds,
+  describeOptions,
+  inOrder,
+  kindsInWords,
+  overridesFor,
+  styleProblem,
+} from '../site/catalog.ts';
+import { ARCHETYPE_IDS, parseBlueprint, readBlueprint, writeBlueprint } from './blueprint.ts';
 import { NOTE, SKILL } from './init.ts';
 import { type SiteState, startServer } from './server.ts';
 
@@ -77,6 +89,43 @@ describe('the catalog of choices', () => {
   });
 });
 
+describe('the kinds of building', () => {
+  test('every kind has choices, and every set of choices belongs to a kind', () => {
+    assert.deepEqual(Object.keys(CATALOG), KIND_NAMES);
+    assert.deepEqual(ARCHETYPE_IDS, KIND_NAMES);
+    assert.equal(KIND_NAMES.length, 8);
+  });
+
+  test('every kind says what it is and what kind of project it is for', () => {
+    for (const name of KIND_NAMES) {
+      assert.match(name, /^[a-z]+$/, name);
+      assert.ok(KINDS[name].label.length > 0, name);
+      assert.ok(KINDS[name].fits.length > 20, name);
+    }
+  });
+
+  test('the kinds are listed one to a line, and in a sentence', () => {
+    const lines = describeKinds('  ').split('\n');
+    assert.equal(lines.length, KIND_NAMES.length);
+    assert.equal(lines[0], `  - \`tower\`: ${KINDS.tower.fits}.`);
+    assert.ok(lines.some((l) => l.startsWith('  - `lighthouse`: ')));
+    assert.equal(kindsInWords(), 'tower, cabin, factory, prefab, castle, library, datacenter or lighthouse');
+  });
+
+  test('a blueprint may name any kind, with that kind\'s own choices', () => {
+    for (const name of KIND_NAMES) assert.deepEqual(parseBlueprint(JSON.stringify({ archetype: name })), { archetype: name });
+    assert.deepEqual(parseBlueprint('{"archetype":"castle","style":{"palette":"obsidian","roof":"gold","flag":"red"}}'), {
+      archetype: 'castle',
+      style: { palette: 'obsidian', roof: 'gold', flag: 'red' },
+    });
+    assert.deepEqual(parseBlueprint('{"archetype":"lighthouse","style":{"palette":"red bands","flag":"red"}}'), {
+      archetype: 'lighthouse',
+      style: { palette: 'red bands' },
+    });
+    assert.equal(overridesFor('datacenter', { lights: 'magenta' }).get(K.accent), 3);
+  });
+});
+
 describe('a blueprint with character', () => {
   let root = '';
   before(async () => {
@@ -127,6 +176,15 @@ describe('a blueprint with character', () => {
 });
 
 describe('what agents are told', () => {
+  test('the skill and the note describe every kind of building', () => {
+    for (const name of KIND_NAMES) {
+      assert.ok(SKILL.includes(`- \`${name}\`: ${KINDS[name].fits}.`), `skill: ${name}`);
+      assert.ok(NOTE.includes(`- \`${name}\`: ${KINDS[name].fits}.`), `note: ${name}`);
+    }
+    assert.ok(SKILL.includes(`argument-hint: "[${KIND_NAMES.join('|')}]"`));
+    assert.ok(!/\bfour\b/.test(SKILL));
+  });
+
   test('the skill lists every option of every building, spelled as the catalog has it', () => {
     for (const [type, fields] of Object.entries(CATALOG)) {
       assert.ok(SKILL.includes(`\`${type}\``), type);

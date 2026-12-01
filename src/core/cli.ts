@@ -10,6 +10,7 @@ import { execFile, spawn } from 'node:child_process';
 import { existsSync, openSync, readFileSync, statSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { kindsInWords } from '../site/catalog.ts';
 import { hookScript, packageRoot, pagesDir } from './paths.ts';
 
 const DEFAULT_PORT = 4747;
@@ -24,7 +25,8 @@ const USAGE = `Usage:
   codecrane init [folder] --remove  Undo init.
 
   codecrane test -- <command>       Run a test command; its failures show up as cracks.
-  codecrane blueprint [type]        Show or choose the building: tower, cabin, factory or prefab.
+  codecrane blueprint [type]        Show or choose the building:
+                                    ${kindsInWords()}.
 
 Options for init:
   --agent LIST     Connect these instead of the ones found: claude, codex, antigravity (comma-separated).

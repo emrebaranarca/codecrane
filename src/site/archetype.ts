@@ -1,11 +1,12 @@
 import type { Color, PixelBuffer } from '../engine/pixels';
+import type { ArchetypeName } from './catalog';
 import type { Rect } from './draw-ground';
 import type { Traits } from './traits';
 
 /** Floor height in pixels. */
 export const FH = 8;
 
-export type ArchetypeId = 'tower' | 'cabin' | 'factory' | 'prefab';
+export type ArchetypeId = ArchetypeName;
 
 /** Paint for a wall: (u, v) are pixel column and pixel height within one floor. */
 export type FacePaint = (u: number, v: number) => number;
@@ -37,6 +38,9 @@ export interface MassView {
   traits: Traits;
 }
 
+/** What a building's shape depends on: which slot it is, its footprint, and its floors. */
+export type Footing = Pick<MassView, 'slot' | 'w' | 'd' | 'target'>;
+
 /** Everything around the buildings. */
 export interface Scene {
   bounds: Rect;
@@ -46,6 +50,8 @@ export interface Scene {
   hut: { x: number; y: number };
   /** Walkway from the front door to the plot edge, if a door is visible. */
   path: { x0: number; x1: number; y0: number } | null;
+  /** The rectangle that holds every building on the plot. */
+  built: Rect;
   time: number;
   active: boolean;
   /** The project's fingerprint. */
@@ -62,6 +68,11 @@ export interface Archetype {
   cap: readonly [number, number];
   /** Pixels the crane keeps above the tallest floor, to clear the roof. */
   clearance(floors: number): number;
+  /**
+   * How far a floor is set in from the building's footprint, in units, on
+   * every side. Lets a shaft taper or a building step back as it rises.
+   */
+  inset?(m: Footing, floor: number): number;
   facade(m: MassView, floor: number, face: 0 | 1): FacePaint;
   roof(pb: PixelBuffer, m: MassView, z: number): void;
   ground(pb: PixelBuffer, s: Scene, pads: Rect[]): void;

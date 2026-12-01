@@ -8,7 +8,7 @@ import { existsSync } from 'node:fs';
 import { copyFile, mkdir, readFile, rm, rmdir, writeFile } from 'node:fs/promises';
 import { homedir } from 'node:os';
 import { dirname, join } from 'node:path';
-import { type ArchetypeName, CATALOG, describeOptions } from '../site/catalog.ts';
+import { KIND_NAMES, describeKinds, describeOptions, kindsInWords } from '../site/catalog.ts';
 import { ensureStateDir } from './status.ts';
 
 /** The project's own copy of the hook script, shared by every agent. */
@@ -175,11 +175,8 @@ the building true to the code:
   It runs the command unchanged, prints its output and exits with its exit code.
 - If \`.codecrane/blueprint.json\` does not exist, choose the building once:
   \`npx codecrane blueprint <type> --reason "<one sentence>"\`
-  Pick the type by the project's character: \`tower\` (a product with many
-  parts that keeps growing), \`cabin\` (small, personal, crafted: a library,
-  a CLI tool, a hobby project), \`factory\` (something that processes:
-  services, APIs, pipelines, build tooling) or \`prefab\` (scripts,
-  prototypes, experiments).
+  Pick the type by the project's character:
+${describeKinds('  ')}
   Then give it character. \`npx codecrane blueprint --options <type>\` lists
   the palettes and what kind of project each suits; add your choice with
   \`--style palette=<name>\`, and likewise for the other fields it lists.
@@ -204,15 +201,14 @@ export function removeNote(text: string): string {
   return after === '' ? `${before}\n` : `${before}\n\n${after}`;
 }
 
-const TYPES = Object.keys(CATALOG) as ArchetypeName[];
 
 /** What can be chosen for each kind of building, as a section of the skill. */
-const STYLE_OPTIONS = TYPES.map((type) => `\`${type}\`\n\n\`\`\`\n${describeOptions(type)}\n\`\`\``).join('\n\n');
+const STYLE_OPTIONS = KIND_NAMES.map((type) => `\`${type}\`\n\n\`\`\`\n${describeOptions(type)}\n\`\`\``).join('\n\n');
 
 export const SKILL = `---
 name: codecrane-blueprint
-description: Pick the kind of building CodeCrane draws for this project (tower, cabin, factory or prefab) and its character, and save them to .codecrane/blueprint.json. Use when the user asks to choose, change or explain their CodeCrane building.
-argument-hint: "[tower|cabin|factory|prefab]"
+description: Pick the kind of building CodeCrane draws for this project (${kindsInWords()}) and its character, and save them to .codecrane/blueprint.json. Use when the user asks to choose, change or explain their CodeCrane building.
+argument-hint: "[${KIND_NAMES.join('|')}]"
 ---
 
 CodeCrane draws this project as a building that grows with the code. Your job
@@ -221,7 +217,7 @@ something about the project, and write that down.
 
 Type the user asked for, if any: $ARGUMENTS
 
-If that names one of the four types below, use it and skip to step 3.
+If that names one of the types below, use it and skip to step 3.
 
 1. Get a feel for the project. Read the README and the main manifest
    (package.json, pyproject.toml, Cargo.toml, go.mod or similar), and list the
@@ -229,14 +225,7 @@ If that names one of the four types below, use it and skip to step 3.
 
 2. Choose the type that fits the project's character, not just its size:
 
-   - \`tower\`: a product with many parts and layers that keeps growing. Web
-     and mobile apps, platforms, monorepos.
-   - \`cabin\`: something small, personal and crafted. A library, a CLI tool,
-     a personal site, a hobby project.
-   - \`factory\`: something that processes. Backend services, APIs, data
-     pipelines, queue workers, compilers, build and infrastructure tooling.
-   - \`prefab\`: quick and temporary. A handful of scripts, dotfiles, a
-     prototype, an experiment.
+${describeKinds('   ')}
 
 3. Give the building character. Each type has a few things you can choose by
    name, listed under "What you can choose" below. Pick the palette whose
@@ -255,7 +244,7 @@ If that names one of the four types below, use it and skip to step 3.
    }
    \`\`\`
 
-   \`archetype\` must be exactly one of the four names above. In \`style\`, use
+   \`archetype\` must be exactly one of the names above. In \`style\`, use
    only the field names and values listed for that type, spelled exactly.
    \`style\` may be left out.
 
