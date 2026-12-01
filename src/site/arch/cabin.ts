@@ -4,24 +4,41 @@ import type { Archetype, MassView } from '../archetype';
 import { drawGround, grass } from '../draw-ground';
 import { drawLogs, drawPine, drawSmoke, drawSurroundings } from '../draw-props';
 import { C, L } from '../palette';
+import { CATALOG, inOrder } from '../catalog';
 import { K } from '../traits';
 
 const DOOR = hex('#6a4230');
 const family = (...colors: string[]): Color[] => colors.map(hex);
 
 // Eight families of timber, one color per building in the group.
-const PALETTES = [
-  family('#b9783f', '#c8935a', '#a3653a', '#bf9468', '#94694a'), // warm brown
-  family('#d9b382', '#e3c79a', '#c9a06a', '#ecd5ad', '#b98f5c'), // light pine
-  family('#7a4f33', '#8d5f3e', '#6a422c', '#9a6c48', '#5f3b27'), // walnut
-  family('#ece3d0', '#d9cdb4', '#f4eee0', '#c9bc9f', '#e3d8c0'), // whitewash
-  family('#a3423a', '#b85a4a', '#8f362f', '#c96f5c', '#7d2f2a'), // red barn
-  family('#9a9488', '#b0aa9c', '#857f73', '#c2bcae', '#746f64'), // weathered gray
-  family('#d8a04a', '#e6b866', '#c48a3a', '#efcb86', '#b07a30'), // honey
-  family('#5f7d5a', '#77936f', '#4f6a4b', '#8fa886', '#44593f'), // forest green boards
-];
-const ROOFS = ['#a23e48', '#3f7d5a', '#4f6a8f', '#7a5a3c', '#6b7488', '#2f3a5c', '#c8694a', '#4a4a52'].map(hex);
-const SHUTTERS = ['#257179', '#b13e53', '#29366f', '#2f5d3a', '#d8a13c', '#f4f4f4'].map(hex);
+const PALETTES = inOrder(CATALOG.cabin.palette)({
+  'warm brown': family('#b9783f', '#c8935a', '#a3653a', '#bf9468', '#94694a'),
+  'light pine': family('#d9b382', '#e3c79a', '#c9a06a', '#ecd5ad', '#b98f5c'),
+  walnut: family('#7a4f33', '#8d5f3e', '#6a422c', '#9a6c48', '#5f3b27'),
+  whitewash: family('#ece3d0', '#d9cdb4', '#f4eee0', '#c9bc9f', '#e3d8c0'),
+  'red barn': family('#a3423a', '#b85a4a', '#8f362f', '#c96f5c', '#7d2f2a'),
+  'weathered gray': family('#9a9488', '#b0aa9c', '#857f73', '#c2bcae', '#746f64'),
+  honey: family('#d8a04a', '#e6b866', '#c48a3a', '#efcb86', '#b07a30'),
+  'forest green': family('#5f7d5a', '#77936f', '#4f6a4b', '#8fa886', '#44593f'),
+});
+const ROOFS = inOrder(CATALOG.cabin.roof)({
+  red: hex('#a23e48'),
+  green: hex('#3f7d5a'),
+  'slate blue': hex('#4f6a8f'),
+  brown: hex('#7a5a3c'),
+  gray: hex('#6b7488'),
+  navy: hex('#2f3a5c'),
+  terracotta: hex('#c8694a'),
+  charcoal: hex('#4a4a52'),
+});
+const SHUTTERS = inOrder(CATALOG.cabin.shutters)({
+  teal: hex('#257179'),
+  red: hex('#b13e53'),
+  navy: hex('#29366f'),
+  forest: hex('#2f5d3a'),
+  mustard: hex('#d8a13c'),
+  white: hex('#f4f4f4'),
+});
 const FLOWERS = ['#b13e53', '#ffcd75', '#b9a7e0', '#f4f4f4'].map(hex);
 /** Stone for the ground floor: two tones and the mortar between them. */
 const STONES: [Color, Color, Color][] = [

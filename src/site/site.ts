@@ -6,6 +6,7 @@ import { COUNTER_JIB, type CraneView, drawCrane } from './draw-crane';
 import { type Rect, SOIL } from './draw-ground';
 import { crackKey, drawMass } from './draw-mass';
 import { type ModuleMetrics, type ProjectMetrics, floorsFor, footprintFor } from './model';
+import { type Style, overridesFor } from './catalog';
 import { type Traits, choose, traitsFor } from './traits';
 
 /** The main building plus up to four wings. Further modules fold into the last wing. */
@@ -63,14 +64,33 @@ export class Site {
   agentActive = false;
 
   private traits: Traits = traitsFor(0);
+  private seedValue = 0;
+  private styleValue: Style = {};
 
   /** The project's fingerprint. Two projects with different seeds get different-looking buildings. */
   get seed(): number {
-    return this.traits.seed;
+    return this.seedValue;
   }
 
   set seed(value: number) {
-    if (value !== this.traits.seed) this.traits = traitsFor(value);
+    if (value === this.seedValue) return;
+    this.seedValue = value;
+    this.retrait();
+  }
+
+  /** Choices made by name, which take the place of the fingerprint's own. Unknown names are ignored. */
+  get style(): Style {
+    return this.styleValue;
+  }
+
+  set style(value: Style) {
+    if (JSON.stringify(value) === JSON.stringify(this.styleValue)) return;
+    this.styleValue = { ...value };
+    this.retrait();
+  }
+
+  private retrait(): void {
+    this.traits = traitsFor(this.seedValue, overridesFor(this.arch.id, this.styleValue));
   }
 
   private arch: Archetype = ARCHETYPES.tower;
@@ -89,6 +109,8 @@ export class Site {
 
   set archetype(id: ArchetypeId) {
     this.arch = ARCHETYPES[id];
+    // A style names options of one kind of building, so it is read again for the new kind.
+    this.retrait();
     this.rebuildCracks();
   }
 

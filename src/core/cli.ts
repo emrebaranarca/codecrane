@@ -32,6 +32,8 @@ Options for init:
 
 Options for blueprint:
   --reason TEXT    One sentence on why, shown with the building.
+  --style F=V      Give the building character: a palette, a roof and so on. May be repeated.
+  --options        List what can be chosen, for one building type or for all.
 
   folder        The project. Defaults to the current folder.
 
@@ -336,17 +338,27 @@ async function test(argv: string[]): Promise<void> {
   process.exit(await runTests(command, cwd, findProject(cwd)));
 }
 
-/** codecrane blueprint [type] [--reason text]: show or choose the building type. */
+/** codecrane blueprint [type] [--reason text] [--style field=value]...: show or choose the building. */
 async function blueprint(argv: string[]): Promise<void> {
   const { ARCHETYPE_IDS, readBlueprint, writeBlueprint } = await import('./blueprint.ts');
+  const { describeOptions, styleProblem } = await import('../site/catalog.ts');
   const { findProject } = await import('./testrun.ts');
   let type: string | undefined;
   let reason: string | undefined;
+  let options = false;
+  const style: Record<string, string> = {};
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
     if (a === '--reason') {
       reason = argv[++i];
       if (reason === undefined || reason.trim() === '') fail('--reason needs a sentence.');
+    } else if (a === '--style') {
+      const pair = argv[++i] ?? '';
+      const cut = pair.indexOf('=');
+      if (cut <= 0 || cut === pair.length - 1) fail('--style takes field=value, for example --style palette=midnight');
+      style[pair.slice(0, cut).trim()] = pair.slice(cut + 1).trim();
+    } else if (a === '--options') {
+      options = true;
     } else if (a.startsWith('-')) {
       fail(`unknown option ${a}`);
     } else if (type === undefined) {
@@ -355,22 +367,43 @@ async function blueprint(argv: string[]): Promise<void> {
       fail('blueprint takes one building type.');
     }
   }
+  const archetype = ARCHETYPE_IDS.find((id) => id === type);
+  if (type !== undefined && archetype === undefined) {
+    fail(`${type} is not a building type. Choose one of: ${ARCHETYPE_IDS.join(', ')}.`);
+  }
+  if (options) {
+    // What can be chosen, for one kind of building or for all of them.
+    for (const id of archetype === undefined ? ARCHETYPE_IDS : [archetype]) {
+      process.stdout.write(`${id}\n${describeOptions(id).replace(/^/gm, '  ')}\n\n`);
+    }
+    process.stdout.write('Choose with: codecrane blueprint <type> --style palette=<name> --style roof=<name> ...\n');
+    return;
+  }
   const root = findProject(process.cwd());
-  const choices = ARCHETYPE_IDS.join(', ');
-  if (type === undefined) {
+  if (archetype === undefined) {
+    if (Object.keys(style).length > 0 || reason !== undefined) fail('name the building type first, then its style.');
     const current = await readBlueprint(root);
     if (current === null) {
       process.stdout.write(`No building type chosen for ${root}; it is guessed from the project's size.\n`);
     } else {
       process.stdout.write(`${current.archetype}${current.reason === undefined ? '' : `: ${current.reason}`}\n`);
+      for (const [field, value] of Object.entries(current.style ?? {})) process.stdout.write(`  ${field}: ${value}\n`);
     }
-    process.stdout.write(`Choose with: codecrane blueprint <${ARCHETYPE_IDS.join('|')}> --reason "why"\n`);
+    process.stdout.write(
+      `Choose with: codecrane blueprint <${ARCHETYPE_IDS.join('|')}> --reason "why"\n` +
+        'See what else can be chosen with: codecrane blueprint --options\n',
+    );
     return;
   }
-  const archetype = ARCHETYPE_IDS.find((id) => id === type);
-  if (archetype === undefined) fail(`${type} is not a building type. Choose one of: ${choices}.`);
-  await writeBlueprint(root, reason === undefined ? { archetype } : { archetype, reason: reason.trim() });
-  process.stdout.write(`${root} is now drawn as a ${archetype}.\n`);
+  const problem = styleProblem(archetype, style);
+  if (problem !== null) fail(problem);
+  await writeBlueprint(root, {
+    archetype,
+    ...(reason === undefined ? {} : { reason: reason.trim() }),
+    ...(Object.keys(style).length === 0 ? {} : { style }),
+  });
+  const chosen = Object.entries(style).map(([field, value]) => `${field} ${value}`);
+  process.stdout.write(`${root} is now drawn as a ${archetype}${chosen.length === 0 ? '' : ` (${chosen.join(', ')})`}.\n`);
 }
 
 async function main(): Promise<void> {

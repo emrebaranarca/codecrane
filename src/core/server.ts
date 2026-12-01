@@ -6,6 +6,7 @@ import { type IncomingMessage, type Server, type ServerResponse, createServer } 
 import type { AddressInfo } from 'node:net';
 import { extname, join, normalize, sep } from 'node:path';
 import type { ArchetypeId } from '../site/archetype.ts';
+import type { Style } from '../site/catalog.ts';
 import type { ProjectMetrics } from '../site/model.ts';
 import { guessArchetype, readBlueprint } from './blueprint.ts';
 import { connectedAgents } from './init.ts';
@@ -24,6 +25,8 @@ export interface SiteState {
   /** True when the agent chose the archetype; false when it is the size-based guess. */
   chosen: boolean;
   reason: string | null;
+  /** The character the agent chose for the building, by name. Empty when it chose none. */
+  style: Style;
   /** True while work is going on: a connected agent says so, or, with none connected, the code is changing. */
   agentActive: boolean;
   metrics: ProjectMetrics;
@@ -100,6 +103,7 @@ async function readState(scanner: Scanner, memory: Memory): Promise<{ state: Sit
     archetype: blueprint?.archetype ?? guessArchetype(snap.metrics),
     chosen: blueprint !== null,
     reason: blueprint?.reason ?? null,
+    style: blueprint?.style ?? {},
     agentActive: active,
     metrics: { ...snap.metrics, failingTests: status.failingTests },
   };

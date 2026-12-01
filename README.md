@@ -70,9 +70,12 @@ To connect only some of them: `npx codecrane init --agent claude,codex`.
 `npx codecrane init --remove` takes all of it out again and leaves your other
 settings as they were.
 
-In Claude Code, run `/codecrane-blueprint` and the agent reads the project and
-picks the building type that fits its character. Without this, the type is
-guessed from the project's size.
+In Claude Code, run `/codecrane-blueprint` and the agent reads the project,
+picks the building type that fits it, and gives the building character: a
+wall palette, a roof and so on, chosen for what the project is. Codex and
+Antigravity do the same from the section in `AGENTS.md`. Without this, the
+type is guessed from the project's size and the look comes from the project's
+fingerprint alone.
 
 ## Any other agent, or none
 
@@ -91,6 +94,17 @@ whose hooks do not report test output (Antigravity), from an agent CodeCrane
 has no hooks for, or from you.
 
 `codecrane blueprint` chooses the building type, or shows the current one.
+It can also give the building character:
+
+```
+npx codecrane blueprint --options tower
+npx codecrane blueprint tower --style palette=midnight --style roof=helipad
+```
+
+`--options` lists what can be chosen for each kind of building, and what kind
+of project each palette suits: midnight for security and payments, pastel for
+playful consumer apps, olive for science and data, and so on. Whatever you do
+not choose is decided by the project's own fingerprint.
 
 When no agent is connected, the building takes the code changing as the sign
 that someone is at work.

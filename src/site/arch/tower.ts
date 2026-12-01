@@ -4,52 +4,59 @@ import type { Archetype, MassView } from '../archetype';
 import { drawGround, grass } from '../draw-ground';
 import { drawBricks, drawHut, drawSurroundings, drawTree } from '../draw-props';
 import { C, L } from '../palette';
+import { CATALOG, inOrder } from '../catalog';
 import { K } from '../traits';
 
 const family = (...colors: string[]): Color[] => colors.map(hex);
 
 // Twelve families of wall colors. One color per building in the group.
-const PALETTES = [
-  family('#ece6d8', '#e39a6d', '#9fb7c9', '#f0cf85', '#a9c79a'), // warm stone
-  family('#c9d6df', '#8fa9bd', '#6f8aa3', '#b7c4cf', '#9bb0c2'), // steel
-  family('#c8694a', '#d98a5f', '#b4553d', '#e0a070', '#a8483a'), // brick
-  family('#f2d9c4', '#f4b6a6', '#c7dccf', '#f3e2a9', '#cdbfe3'), // pastel deco
-  family('#5a6478', '#78839a', '#4a5266', '#8a94a8', '#6b7488'), // graphite
-  family('#e8c9a0', '#d98f5c', '#c9a27a', '#f0dcb8', '#b97a56'), // terracotta
-  family('#d5ece4', '#8fcfc0', '#5fa8a0', '#b8e0d0', '#77b8b0'), // sea glass
-  family('#f3d6d6', '#e8a0a8', '#c97a86', '#f6e3df', '#d98f9a'), // rose
-  family('#dfe2c4', '#b5bd7c', '#8f9a5a', '#ecebd3', '#a3ab6a'), // olive
-  family('#f5efdc', '#e6c66a', '#c9a94a', '#faf3e0', '#d9b85a'), // ivory and gold
-  family('#2f3a5c', '#44527a', '#39466b', '#566490', '#3c4a70'), // midnight
-  family('#e3dcf2', '#b9a7e0', '#9580c9', '#efeaf8', '#a893d6'), // lilac
-];
+const PALETTES = inOrder(CATALOG.tower.palette)({
+  'warm stone': family('#ece6d8', '#e39a6d', '#9fb7c9', '#f0cf85', '#a9c79a'),
+  steel: family('#c9d6df', '#8fa9bd', '#6f8aa3', '#b7c4cf', '#9bb0c2'),
+  brick: family('#c8694a', '#d98a5f', '#b4553d', '#e0a070', '#a8483a'),
+  pastel: family('#f2d9c4', '#f4b6a6', '#c7dccf', '#f3e2a9', '#cdbfe3'),
+  graphite: family('#5a6478', '#78839a', '#4a5266', '#8a94a8', '#6b7488'),
+  terracotta: family('#e8c9a0', '#d98f5c', '#c9a27a', '#f0dcb8', '#b97a56'),
+  'sea glass': family('#d5ece4', '#8fcfc0', '#5fa8a0', '#b8e0d0', '#77b8b0'),
+  rose: family('#f3d6d6', '#e8a0a8', '#c97a86', '#f6e3df', '#d98f9a'),
+  olive: family('#dfe2c4', '#b5bd7c', '#8f9a5a', '#ecebd3', '#a3ab6a'),
+  'ivory and gold': family('#f5efdc', '#e6c66a', '#c9a94a', '#faf3e0', '#d9b85a'),
+  midnight: family('#2f3a5c', '#44527a', '#39466b', '#566490', '#3c4a70'),
+  lilac: family('#e3dcf2', '#b9a7e0', '#9580c9', '#efeaf8', '#a893d6'),
+});
 
 /** Glass: the pane, and the glint in its corner. */
-const GLASS: [Color, Color][] = [
-  [hex('#29366f'), hex('#3b5dc9')],
-  [hex('#1f5a61'), hex('#38a0a0')],
-  [hex('#5a4636'), hex('#a37a4a')],
-  [hex('#333c57'), hex('#566c86')],
-  [hex('#1f5a3c'), hex('#38b764')],
-  [hex('#4a2f5d'), hex('#8a5aa8')],
-];
+const GLASS = inOrder(CATALOG.tower.glass)<[Color, Color]>({
+  navy: [hex('#29366f'), hex('#3b5dc9')],
+  teal: [hex('#1f5a61'), hex('#38a0a0')],
+  bronze: [hex('#5a4636'), hex('#a37a4a')],
+  smoke: [hex('#333c57'), hex('#566c86')],
+  emerald: [hex('#1f5a3c'), hex('#38b764')],
+  plum: [hex('#4a2f5d'), hex('#8a5aa8')],
+});
 const LIGHTS = [hex('#ffcd75'), hex('#fff1c9'), hex('#c9f2f6')];
 const ACCENTS = [C.red, C.teal, C.sand, C.sky, C.orange, C.green];
 const CROWN_COLORS = [hex('#5fa8a0'), C.slate, hex('#8a5a48'), C.dusk];
 
 /** Window shapes. Each says whether a pixel of one floor's wall is glass. */
-const WINDOWS: ((k: number, v: number, u: number) => boolean)[] = [
-  // Punched: a square window in each bay.
-  (k, v) => k >= 1 && k <= 4 && v >= 2 && v <= 5,
-  // Ribbon: a band of glass along the whole floor, broken by a pier every other bay.
-  (_k, v, u) => v >= 2 && v <= 5 && u % 12 !== 0,
-  // Tall: full-height glass, for a vertical look.
-  (k, v) => k >= 1 && k <= 4 && v >= 1 && v <= 6,
-  // Paired: two narrow windows per bay.
-  (k, v) => (k === 1 || k === 2 || k === 4 || k === 5) && v >= 2 && v <= 5,
-  // Grid: four small panes per bay.
-  (k, v) => (k === 1 || k === 2 || k === 4 || k === 5) && (v === 2 || v === 3 || v === 5 || v === 6),
-];
+type Glazing = (k: number, v: number, u: number) => boolean;
+const WINDOWS = inOrder(CATALOG.tower.windows)<Glazing>({
+  // A square window in each bay.
+  punched: (k, v) => k >= 1 && k <= 4 && v >= 2 && v <= 5,
+  // A band of glass along the whole floor, broken by a pier every other bay.
+  ribbon: (_k, v, u) => v >= 2 && v <= 5 && u % 12 !== 0,
+  // Full-height glass, for a vertical look.
+  tall: (k, v) => k >= 1 && k <= 4 && v >= 1 && v <= 6,
+  // Two narrow windows per bay.
+  paired: (k, v) => (k === 1 || k === 2 || k === 4 || k === 5) && v >= 2 && v <= 5,
+  // Four small panes per bay.
+  grid: (k, v) => (k === 1 || k === 2 || k === 4 || k === 5) && (v === 2 || v === 3 || v === 5 || v === 6),
+});
+/** The main tower's tops, in the catalog's order. The roof code switches on the position. */
+const ROOF = Object.fromEntries(CATALOG.tower.roof.options.map((o, i) => [o.name, i])) as Record<
+  (typeof CATALOG.tower.roof.options)[number]['name'],
+  number
+>;
 
 /** A stepped pyramid of the given color, for a crown. Returns its height. */
 function pyramid(pb: PixelBuffer, m: MassView, z: number, color: Color, inset: number): number {
@@ -144,15 +151,15 @@ export const tower: Archetype = {
     const rz = z + 2;
     const main = m.slot === 0;
     // The main tower and each wing choose their own top.
-    const kind = main ? t.pick(K.roof, 6) : Math.floor(t.unit(K.wingRoof, m.slot) * 4);
-    const garden = main ? kind === 3 : kind === 2;
+    const kind = main ? t.pick(K.roof, CATALOG.tower.roof.options.length) : Math.floor(t.unit(K.wingRoof, m.slot) * 4);
+    const garden = main ? kind === ROOF.garden : kind === 2;
 
     // Parapet, and the roof surface inside it.
     pb.left(m.x, x1, y1, z, rz, shade(m.wall, L.left));
     pb.right(x1, m.y, y1, z, rz, shade(m.wall, L.right));
     const cx = m.x + (m.w >> 1);
     const cy = m.y + (m.d >> 1);
-    const helipad = main && kind === 5 && m.w >= 9;
+    const helipad = main && kind === ROOF.helipad && m.w >= 9;
     pb.top(m.x, x1, m.y, y1, rz, (x, y) => {
       if (x === m.x || x === x1 - 1 || y === m.y || y === y1 - 1) return m.wall;
       if (garden) return hash3(x, y, m.seed) < 0.2 ? C.lime : C.green;
@@ -176,7 +183,7 @@ export const tower: Archetype = {
 
     const tall = m.target >= 6;
     const crown = CROWN_COLORS[t.pick(K.stack, CROWN_COLORS.length)];
-    if (kind === 1 && m.w >= 9) {
+    if (kind === ROOF.stepped && m.w >= 9) {
       // Stepped crown: two setbacks, like an old skyscraper.
       const tier = (inset: number, base: number, height: number): void =>
         pb.box(
@@ -193,17 +200,17 @@ export const tower: Archetype = {
       tier(2, rz, 6);
       if (m.w >= 12) tier(4, rz + 6, 5);
       if (tall) needle(pb, cx, cy, rz + (m.w >= 12 ? 11 : 6), 8, m.blink);
-    } else if (kind === 2) {
+    } else if (kind === ROOF.pyramid) {
       const height = pyramid(pb, m, rz, crown, 1);
       if (tall) needle(pb, cx, cy, rz + height, 6, m.blink);
-    } else if (kind === 3) {
+    } else if (kind === ROOF.garden) {
       drawBushOnRoof(pb, m.x + 2, m.y + 2, rz);
       if (m.w >= 9) drawBushOnRoof(pb, x1 - 4, y1 - 4, rz);
       airCon(pb, x1 - 4, m.y + 2, rz);
-    } else if (kind === 4 && m.w >= 9) {
+    } else if (kind === ROOF['water tank'] && m.w >= 9) {
       waterTank(pb, m.x + 2, m.y + 2, rz);
       airCon(pb, x1 - 4, m.y + 2, rz);
-    } else if (kind === 5) {
+    } else if (kind === ROOF.helipad) {
       airCon(pb, x1 - 3, m.y + 1, rz);
     } else {
       // Flat roof with a stair bulkhead, air conditioning and an antenna.

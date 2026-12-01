@@ -5,24 +5,8 @@
 
 import { hash3 } from '../engine/hash';
 
-/** What a choice is about. Each key draws its own independent number from the seed. */
-export const K = {
-  palette: 1,
-  rotate: 2,
-  window: 3,
-  glass: 4,
-  roof: 5,
-  cornice: 6,
-  accent: 7,
-  trees: 8,
-  extras: 9,
-  roofColor: 10,
-  trim: 11,
-  wingRoof: 12,
-  snow: 13,
-  stack: 14,
-  hut: 15,
-} as const;
+export { K } from './catalog';
+import { K } from './catalog';
 
 export interface Traits {
   seed: number;
@@ -34,12 +18,21 @@ export interface Traits {
   unit(key: number, slot?: number): number;
 }
 
-export function traitsFor(seed: number): Traits {
+/**
+ * The choices for a seed. `fixed` holds choices already made by name (by an
+ * agent, through the blueprint): for those, pick returns the given position
+ * instead of drawing from the seed.
+ */
+export function traitsFor(seed: number, fixed: ReadonlyMap<number, number> = new Map()): Traits {
   const unit = (key: number, slot = 0): number => hash3(seed, key, slot);
   return {
     seed,
     unit,
-    pick: (key, count) => Math.min(count - 1, Math.floor(unit(key) * count)),
+    pick: (key, count) => {
+      const chosen = fixed.get(key);
+      if (chosen !== undefined && chosen >= 0 && chosen < count) return chosen;
+      return Math.min(count - 1, Math.floor(unit(key) * count));
+    },
     chance: (key, p) => unit(key) < p,
   };
 }

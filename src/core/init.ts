@@ -8,6 +8,7 @@ import { existsSync } from 'node:fs';
 import { copyFile, mkdir, readFile, rm, rmdir, writeFile } from 'node:fs/promises';
 import { homedir } from 'node:os';
 import { dirname, join } from 'node:path';
+import { type ArchetypeName, CATALOG, describeOptions } from '../site/catalog.ts';
 import { ensureStateDir } from './status.ts';
 
 /** The project's own copy of the hook script, shared by every agent. */
@@ -179,6 +180,9 @@ the building true to the code:
   a CLI tool, a hobby project), \`factory\` (something that processes:
   services, APIs, pipelines, build tooling) or \`prefab\` (scripts,
   prototypes, experiments).
+  Then give it character. \`npx codecrane blueprint --options <type>\` lists
+  the palettes and what kind of project each suits; add your choice with
+  \`--style palette=<name>\`, and likewise for the other fields it lists.
 ${NOTE_END}
 `;
 
@@ -200,14 +204,20 @@ export function removeNote(text: string): string {
   return after === '' ? `${before}\n` : `${before}\n\n${after}`;
 }
 
+const TYPES = Object.keys(CATALOG) as ArchetypeName[];
+
+/** What can be chosen for each kind of building, as a section of the skill. */
+const STYLE_OPTIONS = TYPES.map((type) => `\`${type}\`\n\n\`\`\`\n${describeOptions(type)}\n\`\`\``).join('\n\n');
+
 export const SKILL = `---
 name: codecrane-blueprint
-description: Pick the kind of building CodeCrane draws for this project (tower, cabin, factory or prefab) and save it to .codecrane/blueprint.json. Use when the user asks to choose, change or explain their CodeCrane building.
+description: Pick the kind of building CodeCrane draws for this project (tower, cabin, factory or prefab) and its character, and save them to .codecrane/blueprint.json. Use when the user asks to choose, change or explain their CodeCrane building.
 argument-hint: "[tower|cabin|factory|prefab]"
 ---
 
 CodeCrane draws this project as a building that grows with the code. Your job
-is to decide what kind of building it is and write that down.
+is to decide what kind of building it is, give it a character that says
+something about the project, and write that down.
 
 Type the user asked for, if any: $ARGUMENTS
 
@@ -228,17 +238,34 @@ If that names one of the four types below, use it and skip to step 3.
    - \`prefab\`: quick and temporary. A handful of scripts, dotfiles, a
      prototype, an experiment.
 
-3. Write \`.codecrane/blueprint.json\` in the project root, creating the folder
+3. Give the building character. Each type has a few things you can choose by
+   name, listed under "What you can choose" below. Pick the palette whose
+   description comes closest to what the project is for. Choose the other
+   fields only if something about the project suggests an answer; whatever
+   you leave out is decided by the project's own fingerprint, which is fine.
+
+4. Write \`.codecrane/blueprint.json\` in the project root, creating the folder
    if needed:
 
    \`\`\`json
-   { "archetype": "cabin", "reason": "One sentence on why, written for the user." }
+   {
+     "archetype": "tower",
+     "reason": "One sentence on why, written for the user.",
+     "style": { "palette": "midnight", "roof": "helipad" }
+   }
    \`\`\`
 
-   \`archetype\` must be exactly one of the four names above.
+   \`archetype\` must be exactly one of the four names above. In \`style\`, use
+   only the field names and values listed for that type, spelled exactly.
+   \`style\` may be left out.
 
-4. Tell the user which building you chose and why, in one or two sentences.
-   If CodeCrane is running, the building changes on its own within a second.
+5. Tell the user which building you chose and why, in one or two sentences,
+   including the character you gave it. If CodeCrane is running, the building
+   changes on its own within a second.
+
+## What you can choose
+
+${STYLE_OPTIONS}
 `;
 
 /** How the hooks get to run. */

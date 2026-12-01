@@ -4,30 +4,31 @@ import type { Archetype, MassView } from '../archetype';
 import { drawGround, grass } from '../draw-ground';
 import { drawCrates, drawHut, drawSmoke, drawSurroundings, drawTree } from '../draw-props';
 import { C, L } from '../palette';
+import { CATALOG, inOrder } from '../catalog';
 import { K } from '../traits';
 
 const CHIMNEY = 24;
 const family = (...colors: string[]): Color[] => colors.map(hex);
 
 // Eight families of walls, one color per hall.
-const PALETTES = [
-  family('#b5533c', '#c8744a', '#9c4a3a', '#b98a6a', '#8d8f98'), // red brick
-  family('#d8b36a', '#e3c684', '#c49a52', '#ecd59e', '#b0863f'), // yellow brick
-  family('#b9bec6', '#a3a9b3', '#cfd3d9', '#8f96a1', '#c3c8cf'), // concrete
-  family('#7d4638', '#93574a', '#6a392e', '#a86a5a', '#5c3027'), // dark brick
-  family('#5f86b8', '#7a9cc8', '#4a6e9e', '#93b0d6', '#3f5f8a'), // painted blue
-  family('#5f8f78', '#78a58f', '#4d7a64', '#93b9a5', '#3f6652'), // green steel
-  family('#e6e6e0', '#d3d3cc', '#f0f0ea', '#c0c0b8', '#dadad2'), // white
-  family('#d9824a', '#e69a66', '#c26d38', '#f0b488', '#a85a2a'), // orange
-];
+const PALETTES = inOrder(CATALOG.factory.palette)({
+  'red brick': family('#b5533c', '#c8744a', '#9c4a3a', '#b98a6a', '#8d8f98'),
+  'yellow brick': family('#d8b36a', '#e3c684', '#c49a52', '#ecd59e', '#b0863f'),
+  concrete: family('#b9bec6', '#a3a9b3', '#cfd3d9', '#8f96a1', '#c3c8cf'),
+  'dark brick': family('#7d4638', '#93574a', '#6a392e', '#a86a5a', '#5c3027'),
+  'painted blue': family('#5f86b8', '#7a9cc8', '#4a6e9e', '#93b0d6', '#3f5f8a'),
+  'green steel': family('#5f8f78', '#78a58f', '#4d7a64', '#93b9a5', '#3f6652'),
+  white: family('#e6e6e0', '#d3d3cc', '#f0f0ea', '#c0c0b8', '#dadad2'),
+  orange: family('#d9824a', '#e69a66', '#c26d38', '#f0b488', '#a85a2a'),
+});
 /** Roof sheeting: the low strips and the ridge. */
-const ROOFS: [Color, Color][] = [
-  [C.slate, C.mist],
-  [hex('#4f7a80'), hex('#8fb8bd')],
-  [hex('#8a5a48'), hex('#c08a70')],
-  [C.mist, C.white],
-  [C.dusk, C.slate],
-];
+const ROOFS = inOrder(CATALOG.factory.roof)<[Color, Color]>({
+  slate: [C.slate, C.mist],
+  teal: [hex('#4f7a80'), hex('#8fb8bd')],
+  rust: [hex('#8a5a48'), hex('#c08a70')],
+  light: [C.mist, C.white],
+  dark: [C.dusk, C.slate],
+});
 /** Bands at the top of a chimney: two alternating colors. */
 const BANDS: [Color, Color][] = [
   [C.white, C.red],

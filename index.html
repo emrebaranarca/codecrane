@@ -121,6 +121,11 @@
         background: var(--c);
       }
       .note { color: var(--dim); margin-top: 8px; }
+      #style label { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 4px 0; color: var(--dim); }
+      #style select {
+        font: inherit; color: var(--text); background: #262a3d; border: 1px solid var(--line);
+        border-radius: 6px; padding: 3px 6px; max-width: 170px;
+      }
     </style>
   </head>
   <body>
@@ -165,6 +170,10 @@
         <button data-type="prefab" aria-pressed="false">Prefab</button>
       </div>
       <p class="note">In the real thing the agent reads the project and picks this.</p>
+
+      <h2>Character</h2>
+      <div id="style"></div>
+      <p class="note">"auto" leaves a choice to the project's fingerprint.</p>
 
       <h2>Start from</h2>
       <div class="row">

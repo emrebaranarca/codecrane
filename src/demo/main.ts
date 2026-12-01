@@ -3,6 +3,7 @@
 
 import { strHash } from '../engine/hash';
 import type { ArchetypeId } from '../site/archetype';
+import { CATALOG } from '../site/catalog';
 import type { ModuleMetrics, ProjectMetrics } from '../site/model';
 import { Site } from '../site/site';
 import { blit, startLoop } from '../ui/loop';
@@ -67,7 +68,37 @@ function load(name: string): void {
   site.seed = strHash(name);
   press('#type', document.querySelector<HTMLElement>(`#type [data-type="${preset.type}"]`));
   project = { modules: preset.modules.map((m) => ({ ...m })), failingTests: 0 };
+  renderStyle();
   push();
+}
+
+/** One menu per thing that can be chosen for the current kind of building. */
+function renderStyle(): void {
+  const box = el('style');
+  box.replaceChildren();
+  const fields: Record<string, { options: readonly { name: string }[] }> = CATALOG[site.archetype];
+  for (const [field, { options }] of Object.entries(fields)) {
+    const label = document.createElement('label');
+    label.textContent = field;
+    const select = document.createElement('select');
+    select.dataset.field = field;
+    for (const name of ['auto', ...options.map((o) => o.name)]) {
+      const option = document.createElement('option');
+      option.value = name === 'auto' ? '' : name;
+      option.textContent = name;
+      select.append(option);
+    }
+    select.value = site.style[field] ?? '';
+    select.onchange = () => {
+      const next = { ...site.style };
+      if (select.value === '') delete next[field];
+      else next[field] = select.value;
+      site.style = next;
+      renderStats();
+    };
+    label.append(select);
+    box.append(label);
+  }
 }
 
 function push(): void {
@@ -159,6 +190,9 @@ for (const b of document.querySelectorAll<HTMLElement>('#type button')) {
   b.onclick = () => {
     press('#type', b);
     site.archetype = b.dataset.type as ArchetypeId;
+    // A style belongs to one kind of building, so start over for the new kind.
+    site.style = {};
+    renderStyle();
     renderStats();
   };
 }

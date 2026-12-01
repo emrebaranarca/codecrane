@@ -518,11 +518,54 @@ Sınırlar:
   kahverengi-kırmızı ailesinden.
 - Henüz hiç commit'i olmayan bir depoda kimlik klasör adından gelir; ilk
   commit atılınca bir kereliğine değişir.
-- Agent'ın karakter seçmesi (ikinci katman: renk ailesi, malzeme, üslup)
-  yapılmadı. Şu an görünüşü yalnızca tohum belirliyor; agent yalnızca türü
-  seçiyor.
 - Çizim motorunun otomatik testi yok; yalnızca galerideki piksel
   karşılaştırması ve gözle inceleme var.
+
+## Karakter: agent binaya anlam verir (yapıldı)
+
+Parmak izi binayı farklı yapar ama rastgeledir; projenin ne olduğunu
+anlatmaz. İkinci katmanda agent, projeyi okuduktan sonra bazı seçimleri adıyla
+yapar. Yapmadığı her seçim yine parmak izinden gelir.
+
+- **Katalog** (`src/site/catalog.ts`): seçilebilen her şeyin adı tek yerde
+  durur. Çizim kodu dizilerini buradan üretir (tip sistemi her seçeneğe değer
+  verilmesini zorlar), komut satırı buna göre doğrular, agent talimatları
+  buradan üretilir. Üçü birbirinden kopamaz.
+- **Seçilebilenler:** kule için renk ailesi, cam, pencere, çatı; dağ evi için
+  renk ailesi, çatı rengi, panjur; fabrika için renk ailesi, çatı sacı;
+  prefabrik için renk ailesi, şerit.
+- **Renk aileleri anlam taşır.** Her birinin yanında hangi projeye yakıştığı
+  yazar: "midnight" güvenlik ve ödeme, "pastel" eğlenceli tüketici
+  uygulamaları, "olive" bilim ve veri, "lilac" yapay zekâ ve deneysel işler.
+- **Ruhsat dosyası:** `blueprint.json` içinde `style` alanı. Bilinmeyen adlar
+  hata sayılmaz, düşürülür; bina yine çizilir.
+- **Komut satırı:** `codecrane blueprint --options [tür]` seçenekleri listeler,
+  `--style alan=değer` seçer. Yanlış ad verilirse geçerli adları söyler.
+- **Agent talimatları:** Claude Code skill'i kataloğun tamamını içerir.
+  `AGENTS.md` notu `--options` komutuna yönlendirir.
+- **Demo sayfası:** her alan için bir seçim menüsü.
+
+Gerçek oturumlarla doğrulandı. Örnek proje: bir ödeme API'si (kart
+yetkilendirme, defter, dolandırıcılık kontrolü).
+
+| Agent | Yol | Seçtiği |
+|---|---|---|
+| Claude Code (en küçük model) | skill | fabrika, "dark brick", koyu çatı |
+| Antigravity 1.5 | `AGENTS.md` notu, `--options` ve `--style` | fabrika, "painted blue", arduvaz çatı |
+
+İkisi de geçerli adlar yazdı, ikisi de gerekçe verdi. Claude Code'un
+skill'i ilk kez gerçek oturumda denendi.
+
+Sınırlar:
+
+- İki agent aynı projeye farklı karakter verdi. Seçim bir yorumdur; aynı
+  proje için iki kişinin agent'ı farklı ruhsat yazabilir. Ruhsat dosyası
+  commit'lenirse takım tek bir binada buluşur.
+- Editör eklentisindeki "bina türü seç" komutu yalnızca türü seçer,
+  karakteri seçmez.
+- Codex bu katmanda da denenmedi.
+- Seçilebilen alanlar sınırlı. Pencere ışığı rengi, sundurma, çevre gibi
+  şeyler yalnızca parmak izinden gelir.
 
 ## Bilinen sınırlar
 

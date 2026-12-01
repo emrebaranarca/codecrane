@@ -6,6 +6,7 @@
 import { readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import type { ArchetypeId } from '../site/archetype.ts';
+import { type Style, cleanStyle } from '../site/catalog.ts';
 import type { ProjectMetrics } from '../site/model.ts';
 import { ensureStateDir } from './status.ts';
 
@@ -17,6 +18,11 @@ export interface Blueprint {
   archetype: ArchetypeId;
   /** Why the agent picked it. Shown to the user, not interpreted. */
   reason?: string;
+  /**
+   * The building's character, chosen by name: a wall palette, a roof and so on.
+   * Whatever is left out is decided by the project's own fingerprint.
+   */
+  style?: Style;
 }
 
 /** Parse blueprint JSON. Returns null for anything that is not a valid blueprint. */
@@ -28,10 +34,13 @@ export function parseBlueprint(text: string): Blueprint | null {
     return null;
   }
   if (typeof data !== 'object' || data === null) return null;
-  const { archetype, reason } = data as Record<string, unknown>;
+  const { archetype, reason, style } = data as Record<string, unknown>;
   if (typeof archetype !== 'string' || !ARCHETYPE_IDS.includes(archetype as ArchetypeId)) return null;
   const out: Blueprint = { archetype: archetype as ArchetypeId };
   if (typeof reason === 'string') out.reason = reason;
+  // A style is advice. Names we do not know are dropped, not treated as an error.
+  const known = cleanStyle(out.archetype, style);
+  if (Object.keys(known).length > 0) out.style = known;
   return out;
 }
 

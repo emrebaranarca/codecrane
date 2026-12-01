@@ -4,26 +4,35 @@ import type { Archetype } from '../archetype';
 import { drawGround, grass } from '../draw-ground';
 import { drawBricks, drawSurroundings, drawToilet, drawTree } from '../draw-props';
 import { C, L } from '../palette';
+import { CATALOG, inOrder } from '../catalog';
 import { K } from '../traits';
 
 const family = (...colors: string[]): Color[] => colors.map(hex);
 
 // Ten families of container colors, one per stack.
-const PALETTES = [
-  family('#e9e4d6', '#4f8fd6', '#e08a3c', '#6fb07a', '#c9c2b4'), // site office
-  family('#f6c445', '#f0f0ea', '#8d8f98', '#ef7d57', '#566c86'), // construction
-  family('#a8d5ba', '#f4b6a6', '#9fd3f0', '#f3e9c9', '#cdbfe3'), // pastel
-  family('#b5533c', '#2f4a7a', '#3f7d5a', '#d8a13c', '#8d8f98'), // shipping yard
-  family('#f0f0ea', '#e6e6e0', '#dadad2', '#f6f6f2', '#cfcfc8'), // all white
-  family('#3f8f8a', '#5fb0aa', '#2f6f6b', '#86c9c4', '#2a5a57'), // teal
-  family('#b5463c', '#d0655a', '#943830', '#e08a80', '#7a2d27'), // red
-  family('#f6c445', '#f0a23c', '#f9da7a', '#e08a2a', '#fbe7a0'), // sunny
-  family('#2f4a7a', '#f0f0ea', '#44629a', '#dadad2', '#23395f'), // navy and white
-  family('#8f9a5a', '#6f7a44', '#a9b376', '#5a6436', '#c3cb96'), // olive
-];
+const PALETTES = inOrder(CATALOG.prefab.palette)({
+  'site office': family('#e9e4d6', '#4f8fd6', '#e08a3c', '#6fb07a', '#c9c2b4'),
+  construction: family('#f6c445', '#f0f0ea', '#8d8f98', '#ef7d57', '#566c86'),
+  pastel: family('#a8d5ba', '#f4b6a6', '#9fd3f0', '#f3e9c9', '#cdbfe3'),
+  'shipping yard': family('#b5533c', '#2f4a7a', '#3f7d5a', '#d8a13c', '#8d8f98'),
+  'all white': family('#f0f0ea', '#e6e6e0', '#dadad2', '#f6f6f2', '#cfcfc8'),
+  teal: family('#3f8f8a', '#5fb0aa', '#2f6f6b', '#86c9c4', '#2a5a57'),
+  red: family('#b5463c', '#d0655a', '#943830', '#e08a80', '#7a2d27'),
+  sunny: family('#f6c445', '#f0a23c', '#f9da7a', '#e08a2a', '#fbe7a0'),
+  'navy and white': family('#2f4a7a', '#f0f0ea', '#44629a', '#dadad2', '#23395f'),
+  olive: family('#8f9a5a', '#6f7a44', '#a9b376', '#5a6436', '#c3cb96'),
+});
 const GRAVELS = [hex('#c4baa2'), hex('#b3b0a8'), hex('#cbb693')];
 /** A painted band along each container, or none. */
-const STRIPES: (Color | null)[] = [null, C.white, C.red, C.navy, C.sand, C.ink, C.orange];
+const STRIPES = inOrder(CATALOG.prefab.stripe)<Color | null>({
+  none: null,
+  white: C.white,
+  red: C.red,
+  navy: C.navy,
+  sand: C.sand,
+  black: C.ink,
+  orange: C.orange,
+});
 const DOORS = [C.dusk, hex('#6a4230'), C.navy, C.teal];
 
 /** Stacked site containers: corrugated walls, one window each, a flat roof. */
