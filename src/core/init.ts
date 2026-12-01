@@ -130,7 +130,8 @@ export const AGENTS: readonly Agent[] = [
     add: (s, command) => addHooks(s, command, CODEX_EVENTS),
     remove: removeHooks,
     after:
-      'Codex runs project hooks only after you review them: run /hooks in Codex, or open Settings > Hooks in the app.',
+      'Codex ignores a project\'s hooks until you have trusted the project and reviewed the hooks. ' +
+      'Open the project in Codex and accept it, then run /hooks (or open Settings > Hooks in the app).',
   },
   {
     id: 'antigravity',
@@ -151,6 +152,52 @@ export function detectAgents(
   exists: (path: string) => boolean = existsSync,
 ): AgentId[] {
   return AGENTS.filter((a) => a.traces.some((t) => exists(join(home, t)))).map((a) => a.id);
+}
+
+/** The instruction file most coding agents read. */
+export const AGENTS_MD = 'AGENTS.md';
+const NOTE_START = '<!-- codecrane:start -->';
+const NOTE_END = '<!-- codecrane:end -->';
+
+/**
+ * What we ask of agents that have no skill system, or whose hooks cannot
+ * report test output. Kept between markers so it can be updated and removed.
+ */
+export const NOTE = `${NOTE_START}
+## CodeCrane
+
+This project is drawn as a growing building by CodeCrane. Two commands keep
+the building true to the code:
+
+- Run tests through CodeCrane, so failures show up as cracks in the building:
+  \`npx codecrane test -- <the project's test command>\`
+  It runs the command unchanged, prints its output and exits with its exit code.
+- If \`.codecrane/blueprint.json\` does not exist, choose the building once:
+  \`npx codecrane blueprint <type> --reason "<one sentence>"\`
+  Pick the type by the project's character: \`tower\` (a product with many
+  parts that keeps growing), \`cabin\` (small, personal, crafted: a library,
+  a CLI tool, a hobby project), \`factory\` (something that processes:
+  services, APIs, pipelines, build tooling) or \`prefab\` (scripts,
+  prototypes, experiments).
+${NOTE_END}
+`;
+
+/** Put our note into an instruction file's text, replacing an older copy if there is one. */
+export function addNote(text: string): string {
+  const without = removeNote(text);
+  if (without.trim() === '') return NOTE;
+  return `${without.trimEnd()}\n\n${NOTE}`;
+}
+
+/** Take our note out of an instruction file's text. */
+export function removeNote(text: string): string {
+  const start = text.indexOf(NOTE_START);
+  const end = text.indexOf(NOTE_END);
+  if (start < 0 || end < start) return text;
+  const before = text.slice(0, start).trimEnd();
+  const after = text.slice(end + NOTE_END.length).trimStart();
+  if (before === '') return after;
+  return after === '' ? `${before}\n` : `${before}\n\n${after}`;
 }
 
 export const SKILL = `---
@@ -217,6 +264,8 @@ export interface InitResult {
   /** The project's copy of the hook script, or null when the hook runs from the package. */
   hook: string | null;
   skill: string | null;
+  /** The instruction file our note went into or came out of, or null if it was left alone. */
+  note: string | null;
 }
 
 /** A path as it should appear inside a hook command line. */
@@ -267,7 +316,12 @@ export async function connectedAgents(root: string): Promise<AgentId[]> {
  * where this package lives: an `npx` cache can be cleared, a global install
  * can move, and the project's hooks still run.
  */
-export async function install(root: string, source: HookSource, agents: readonly AgentId[]): Promise<InitResult> {
+export async function install(
+  root: string,
+  source: HookSource,
+  agents: readonly AgentId[],
+  options: { note?: boolean } = {},
+): Promise<InitResult> {
   // Read every file first, so one that cannot be parsed stops us before anything is written.
   const chosen = AGENTS.filter((a) => agents.includes(a.id));
   const current = new Map<AgentId, Json>();
@@ -298,7 +352,16 @@ export async function install(root: string, source: HookSource, agents: readonly
     await mkdir(join(root, SKILL_DIR), { recursive: true });
     await writeFile(skill, SKILL);
   }
-  return { agents: connections, hook, skill };
+
+  // Claude Code has the skill and reports test output itself. The others learn
+  // the two commands from the instruction file they read.
+  let note: string | null = null;
+  if (options.note !== false && agents.some((a) => a !== 'claude')) {
+    note = join(root, AGENTS_MD);
+    const current = await readFile(note, 'utf8').catch(() => '');
+    await writeFile(note, addNote(current));
+  }
+  return { agents: connections, hook, skill, note };
 }
 
 /** Disconnect every agent and take the hook script and the skill back out. Other settings stay as they were. */
@@ -328,5 +391,16 @@ export async function uninstall(root: string): Promise<InitResult> {
   await rmdir(join(root, '.claude', 'skills')).catch(() => {});
   // Last, the agents' own folders, now that what we kept inside them is gone.
   for (const agent of AGENTS) await rmdir(dirname(join(root, agent.config))).catch(() => {});
-  return { agents: connections, hook: join(root, HOOK_PATH), skill: join(root, SKILL_DIR, 'SKILL.md') };
+
+  let note: string | null = null;
+  const notePath = join(root, AGENTS_MD);
+  const current = await readFile(notePath, 'utf8').catch(() => null);
+  if (current !== null && current.includes(NOTE_START)) {
+    const cleaned = removeNote(current);
+    // If our note was all the file held, the file was ours.
+    if (cleaned.trim() === '') await rm(notePath, { force: true });
+    else await writeFile(notePath, cleaned);
+    note = notePath;
+  }
+  return { agents: connections, hook: join(root, HOOK_PATH), skill: join(root, SKILL_DIR, 'SKILL.md'), note };
 }

@@ -2,6 +2,8 @@
 // codecrane [folder] [--detach] [--browser|--no-open] [--port N]   watch a project
 // codecrane stop [folder]                                          stop watching it
 // codecrane init [folder] [--agent LIST] [--remove]                connect coding agents to it
+// codecrane test -- <command>                                      run tests and record failures
+// codecrane blueprint [type] [--reason text]                       show or choose the building type
 // codecrane hook                                                   called by an agent's hooks
 
 import { execFile, spawn } from 'node:child_process';
@@ -21,8 +23,15 @@ const USAGE = `Usage:
   codecrane init [folder]           Connect the coding agents on this machine to that project's building.
   codecrane init [folder] --remove  Undo init.
 
+  codecrane test -- <command>       Run a test command; its failures show up as cracks.
+  codecrane blueprint [type]        Show or choose the building: tower, cabin, factory or prefab.
+
 Options for init:
-  --agent LIST  Connect these instead of the ones found: claude, codex, antigravity (comma-separated).
+  --agent LIST     Connect these instead of the ones found: claude, codex, antigravity (comma-separated).
+  --no-agents-md   Do not add the CodeCrane section to AGENTS.md.
+
+Options for blueprint:
+  --reason TEXT    One sentence on why, shown with the building.
 
   folder        The project. Defaults to the current folder.
 
@@ -238,12 +247,15 @@ async function stop(argv: string[]): Promise<void> {
 async function init(argv: string[]): Promise<void> {
   const { AGENT_IDS, detectAgents, install, uninstall } = await import('./init.ts');
   let remove = false;
+  let note = true;
   let picked: string[] | null = null;
   let target: string | undefined;
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
     if (a === '--remove') {
       remove = true;
+    } else if (a === '--no-agents-md') {
+      note = false;
     } else if (a === '--agent') {
       picked = (argv[++i] ?? '').split(',').map((x) => x.trim()).filter((x) => x !== '');
       const bad = picked.find((x) => !(AGENT_IDS as readonly string[]).includes(x));
@@ -262,11 +274,12 @@ async function init(argv: string[]): Promise<void> {
 
   if (remove) {
     const r = await uninstall(root);
-    if (r.agents.length === 0) {
+    if (r.agents.length === 0 && r.note === null) {
       process.stdout.write(`No coding agent was connected to CodeCrane in ${root}\n`);
     } else {
       process.stdout.write(`Disconnected from CodeCrane in ${root}\n`);
       for (const c of r.agents) process.stdout.write(`  ${c.label}: ${c.config}\n`);
+      if (r.note !== null) process.stdout.write(`  removed the CodeCrane note from ${r.note}\n`);
     }
     return;
   }
@@ -287,10 +300,18 @@ async function init(argv: string[]): Promise<void> {
       fallback: `"${process.execPath}" "${ENTRY}" hook`,
     },
     agents,
+    { note },
   );
   process.stdout.write(`Connected to CodeCrane in ${root}\n`);
   for (const c of r.agents) process.stdout.write(`  ${c.label}: ${c.config}\n`);
   if (r.hook !== null) process.stdout.write(`  hook script: ${r.hook}\n`);
+  if (r.note !== null) {
+    process.stdout.write(
+      `  note for agents: ${r.note}\n` +
+        '    (a short section telling agents to run tests through `codecrane test` and how to\n' +
+        '     pick the building type; skip it with --no-agents-md)\n',
+    );
+  }
   if (picked === null) {
     process.stdout.write('These are the agents found on this machine. Choose others with --agent.\n');
   }
@@ -306,8 +327,56 @@ async function init(argv: string[]): Promise<void> {
   }
 }
 
+/** codecrane test -- <command>: run a test command and record how many tests failed. */
+async function test(argv: string[]): Promise<void> {
+  const command = argv[0] === '--' ? argv.slice(1) : argv;
+  if (command.length === 0) fail('test needs a command to run, for example: codecrane test -- npm test');
+  const { findProject, runTests } = await import('./testrun.ts');
+  const cwd = process.cwd();
+  process.exit(await runTests(command, cwd, findProject(cwd)));
+}
+
+/** codecrane blueprint [type] [--reason text]: show or choose the building type. */
+async function blueprint(argv: string[]): Promise<void> {
+  const { ARCHETYPE_IDS, readBlueprint, writeBlueprint } = await import('./blueprint.ts');
+  const { findProject } = await import('./testrun.ts');
+  let type: string | undefined;
+  let reason: string | undefined;
+  for (let i = 0; i < argv.length; i++) {
+    const a = argv[i];
+    if (a === '--reason') {
+      reason = argv[++i];
+      if (reason === undefined || reason.trim() === '') fail('--reason needs a sentence.');
+    } else if (a.startsWith('-')) {
+      fail(`unknown option ${a}`);
+    } else if (type === undefined) {
+      type = a;
+    } else {
+      fail('blueprint takes one building type.');
+    }
+  }
+  const root = findProject(process.cwd());
+  const choices = ARCHETYPE_IDS.join(', ');
+  if (type === undefined) {
+    const current = await readBlueprint(root);
+    if (current === null) {
+      process.stdout.write(`No building type chosen for ${root}; it is guessed from the project's size.\n`);
+    } else {
+      process.stdout.write(`${current.archetype}${current.reason === undefined ? '' : `: ${current.reason}`}\n`);
+    }
+    process.stdout.write(`Choose with: codecrane blueprint <${ARCHETYPE_IDS.join('|')}> --reason "why"\n`);
+    return;
+  }
+  const archetype = ARCHETYPE_IDS.find((id) => id === type);
+  if (archetype === undefined) fail(`${type} is not a building type. Choose one of: ${choices}.`);
+  await writeBlueprint(root, reason === undefined ? { archetype } : { archetype, reason: reason.trim() });
+  process.stdout.write(`${root} is now drawn as a ${archetype}.\n`);
+}
+
 async function main(): Promise<void> {
   const argv = process.argv.slice(2);
+  // Everything after `test` belongs to the command being run, flags included.
+  if (argv[0] === 'test') return test(argv.slice(1));
   if (argv.includes('-h') || argv.includes('--help')) {
     process.stdout.write(USAGE);
     return;
@@ -316,6 +385,7 @@ async function main(): Promise<void> {
     process.stdout.write(`${version()}\n`);
     return;
   }
+  if (argv[0] === 'blueprint') return blueprint(argv.slice(1));
   if (argv[0] === 'hook') {
     const { runHook } = await import('./hook.ts');
     await runHook();

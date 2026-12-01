@@ -381,12 +381,52 @@ yazıldı. Bulgular: komut `run_command` adıyla ve `CommandLine` alanıyla
 gelir; başarısız bir test komutunda bile hata alanı boştur; konuşma kaydında
 da çıktı yoktur. Bu yüzden Antigravity'de çatlaklar hook'tan gelemez.
 
-Codex neden denenmedi: Codex, kullanıcı gözden geçirip onaylamadan proje
-hook'larını çalıştırmaz. Bunu atlayan seçenek (`--dangerously-bypass-hook-trust`)
-bir güvenlik korumasını kapatır; kullanıcıya sorulmadan kullanılmadı.
+Codex neden denenmedi: kullanıcının izniyle, geçici bir klasörde ve tek
+seferlik hook onayı atlanarak denendi, ama hesabın kullanım sınırı dolmuştu
+(2 Aralık 2026 11:09'da sıfırlanıyor). Model hiç çağrılmadı.
+
+O denemeden öğrenilen: Codex'te **iki ayrı kapı** var. Güvenilmeyen bir
+projenin yerel ayarları (hook'lar dahil) tümüyle devre dışıdır; proje
+güvenilir yapıldıktan sonra hook'ların da gözden geçirilmesi gerekir.
+`init`in gösterdiği not ikisini de söyleyecek şekilde düzeltildi.
+
 Codex'in komut çıktısını hangi biçimde verdiği belgede yazmıyor; kod, çıktı
 düz metin de olsa iç içe bir nesne de olsa okuyacak şekilde yazıldı, ama
-gerçek veriyle karşılaştırılmadı.
+gerçek veriyle karşılaştırılmadı. **Sınır sıfırlanınca yapılacak ilk iş bu.**
+
+### 6. aşama, 2. adım: araçtan bağımsız taban (yapıldı)
+
+- **`codecrane test -- <komut>`:** Test komutunu olduğu gibi çalıştırır,
+  çıktısını gösterir, çıkış kodunu aynen döndürür ve kırık test sayısını
+  kaydeder. Özet okunamazsa çıkış koduna bakar. Başlatılamayan komut sayıyı
+  değiştirmez. Windows'ta argümanları kabuk için tırnaklar.
+- **`codecrane blueprint [tür] [--reason ...]`:** Bina türünü gösterir ya da
+  seçer.
+- **Çalışma çıkarımı:** Projeye hiçbir agent bağlı değilse, kodun son iki
+  dakikada değişmiş olması "biri çalışıyor" sayılır. Bağlı agent varsa
+  yalnızca onun hook'larına bakılır, çünkü o başladığını ve durduğunu tam
+  olarak söyler.
+- **`AGENTS.md` notu:** `init`, Codex ya da Antigravity bağlanırken dosyaya
+  işaretli kısa bir bölüm ekler: testleri `codecrane test` ile çalıştır,
+  bina türünü `codecrane blueprint` ile seç. `--no-agents-md` ile atlanır.
+  Kaldırma bölümü siler; dosyada başka bir şey yoksa dosyayı da siler.
+
+Gerçek oturumla doğrulandı (Antigravity 1.5): agent'a yalnızca "testleri
+çalıştır" denildi. Notu okuyup kendiliğinden bina türünü seçti
+(`codecrane blueprint prefab --reason ...`) ve testleri
+`npx codecrane test -- npm test` ile çalıştırdı. Durum dosyasına 1 kırık
+test yazıldı. Böylece Antigravity'de çatlaklar da çalışıyor.
+
+Sınırlar:
+
+- Bu, agent'ın nota uymasına bağlıdır. Tek bir oturumda uydu; her zaman
+  uyacağı garanti değildir.
+- O oturumda agent komutları birden fazla kez çalıştırdı (ruhsat üç, test iki
+  kez). Sebebi incelenmedi; sonuç doğruydu.
+- `npx codecrane`, paket npm'de yayınlanana kadar yalnızca paketin projeye
+  kurulu olduğu yerde çalışır. Denemede paket yerelden kuruldu.
+- Yerel model kullanan araçlarla (OpenCode, Cline, Aider) hiç denenmedi.
+
 
 ## Bilinen sınırlar
 

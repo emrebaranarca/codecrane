@@ -4,19 +4,25 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { after, before, describe, test } from 'node:test';
 import { projectRoot, readEvent, reduceHook } from './hook.ts';
+import { parseBlueprint, readBlueprint, writeBlueprint } from './blueprint.ts';
 import {
   AGENTS,
+  AGENTS_MD,
   HOOK_PATH,
+  NOTE,
   SKILL_DIR,
   addAntigravityHooks,
   addHooks,
+  addNote,
   connectedAgents,
   detectAgents,
   install,
   removeAntigravityHooks,
   removeHooks,
+  removeNote,
   uninstall,
 } from './init.ts';
+import { failuresFrom, findProject, runTests, winQuote } from './testrun.ts';
 import { RUN_PATH, clearRun, isAlive, parseRun, readRun, writeRun } from './run.ts';
 import { AGENT_STALE_MS, STATE_IGNORE, agentActive, parseStatus, readStatus, updateStatus } from './status.ts';
 import { isTestCommand, parseFailures } from './tests.ts';
@@ -471,5 +477,180 @@ describe('install and uninstall on disk', () => {
     for (const bad of ['', 'x', 'null', '{}', '{"pid":"1","port":1,"url":"u"}', '{"pid":1,"port":1}']) {
       assert.equal(parseRun(bad), null, bad);
     }
+  });
+});
+
+describe('the note for agents', () => {
+  test('goes into an empty file as the whole file', () => {
+    assert.equal(addNote(''), NOTE);
+    assert.equal(addNote('  \n'), NOTE);
+  });
+
+  test('is appended to what is already there, once', () => {
+    const mine = '# My project\n\nUse tabs.\n';
+    const once = addNote(mine);
+    assert.ok(once.startsWith('# My project\n\nUse tabs.\n\n<!-- codecrane:start -->'));
+    assert.equal(addNote(once), once);
+    assert.equal(removeNote(once), mine);
+  });
+
+  test('comes out cleanly from the middle of a file', () => {
+    const text = `# Top\n\n${NOTE}\n## After\n`;
+    assert.equal(removeNote(text), '# Top\n\n## After\n');
+    assert.equal(removeNote('no note here\n'), 'no note here\n');
+  });
+
+  test('names the two commands and all four building types', () => {
+    assert.ok(NOTE.includes('npx codecrane test -- '));
+    assert.ok(NOTE.includes('npx codecrane blueprint <type> --reason'));
+    for (const type of ['`tower`', '`cabin`', '`factory`', '`prefab`']) assert.ok(NOTE.includes(type), type);
+  });
+});
+
+describe('the note on disk', () => {
+  let root = '';
+  before(async () => {
+    root = await mkdtemp(join(tmpdir(), 'codecrane-note-'));
+  });
+  after(async () => {
+    await rm(root, { recursive: true, force: true });
+  });
+  const source = { node: '/usr/bin/node', script: null, fallback: 'node cli hook' };
+  const notePath = () => join(root, AGENTS_MD);
+
+  test('connecting only Claude Code writes no note: it has the skill', async () => {
+    const r = await install(root, source, ['claude']);
+    assert.equal(r.note, null);
+    await assert.rejects(readFile(notePath()));
+    await uninstall(root);
+  });
+
+  test('connecting another agent creates the file, and removal deletes a file that was only ours', async () => {
+    const r = await install(root, source, ['antigravity']);
+    assert.equal(r.note, notePath());
+    assert.equal(await readFile(notePath(), 'utf8'), NOTE);
+    assert.equal((await uninstall(root)).note, notePath());
+    await assert.rejects(readFile(notePath()));
+  });
+
+  test('an existing file keeps its own text through install and removal', async () => {
+    const mine = '# Rules\n\nBe kind.\n';
+    await writeFile(notePath(), mine);
+    await install(root, source, ['codex']);
+    assert.ok((await readFile(notePath(), 'utf8')).startsWith(mine));
+    await uninstall(root);
+    assert.equal(await readFile(notePath(), 'utf8'), mine);
+    assert.equal((await uninstall(root)).note, null, 'nothing left to remove');
+    await rm(notePath());
+  });
+
+  test('the note can be declined', async () => {
+    const r = await install(root, source, ['codex'], { note: false });
+    assert.equal(r.note, null);
+    await assert.rejects(readFile(notePath()));
+    await uninstall(root);
+  });
+});
+
+describe('codecrane test', () => {
+  test('counts from the summary when there is one, and from the exit code when there is not', () => {
+    assert.equal(failuresFrom('# pass 5\n# fail 2\n', 1), 2);
+    assert.equal(failuresFrom('# pass 7\n# fail 0\n', 0), 0);
+    assert.equal(failuresFrom('nothing recognizable', 0), 0);
+    assert.equal(failuresFrom('nothing recognizable', 3), 1);
+    assert.equal(failuresFrom('# fail 0\n', 1), 1, 'a failed run failed something');
+    assert.equal(failuresFrom('', null), 1, 'killed by a signal');
+  });
+
+  test('arguments are quoted for the Windows shell only when they need it', () => {
+    assert.equal(winQuote('npm'), 'npm');
+    assert.equal(winQuote('--reporter=dot'), '--reporter=dot');
+    assert.equal(winQuote('C:\\tools\\node.exe'), 'C:\\tools\\node.exe');
+    assert.equal(winQuote('C:\\Program Files\\nodejs\\node.exe'), '"C:\\Program Files\\nodejs\\node.exe"');
+    assert.equal(winQuote('say "hi"'), '"say \\"hi\\""');
+    assert.equal(winQuote(''), '""');
+  });
+
+  test('finds the project above the folder a command runs in', () => {
+    const has = (...paths: string[]) => (p: string) => paths.includes(p);
+    const deep = join('/w', 'proj', 'packages', 'a');
+    assert.equal(findProject(deep, has(join('/w', 'proj', '.codecrane'))), join('/w', 'proj'));
+    assert.equal(findProject(deep, has(join('/w', 'proj', '.git'))), join('/w', 'proj'));
+    // A folder CodeCrane already knows wins over a nearer git repository.
+    assert.equal(
+      findProject(deep, has(join('/w', 'proj', '.codecrane'), join('/w', 'proj', 'packages', 'a', '.git'))),
+      join('/w', 'proj'),
+    );
+    assert.equal(findProject(deep, () => false), deep);
+  });
+
+  describe('running a real command', () => {
+    let root = '';
+    before(async () => {
+      root = await mkdtemp(join(tmpdir(), 'codecrane-run-'));
+    });
+    after(async () => {
+      await rm(root, { recursive: true, force: true });
+    });
+    // The script goes in a file so the command line holds nothing a shell could misread.
+    const node = async (name: string, script: string): Promise<string[]> => {
+      await writeFile(join(root, name), script);
+      return [process.execPath, join(root, name)];
+    };
+
+    test('a failing run passes its exit code through and records the failures', async () => {
+      const cmd = await node('fail.js', "console.log('# pass 3'); console.log('# fail 2'); process.exit(1)");
+      assert.equal(await runTests(cmd, root, root), 1);
+      assert.equal((await readStatus(root)).failingTests, 2);
+    });
+
+    test('a passing run clears them', async () => {
+      const cmd = await node('pass.js', "console.log('# pass 5'); console.log('# fail 0')");
+      assert.equal(await runTests(cmd, root, root), 0);
+      assert.equal((await readStatus(root)).failingTests, 0);
+    });
+
+    test('a summary printed to stderr counts too', async () => {
+      const cmd = await node('err.js', "console.error('Tests:       4 failed, 1 passed, 5 total'); process.exit(1)");
+      await runTests(cmd, root, root);
+      assert.equal((await readStatus(root)).failingTests, 4);
+    });
+
+    // On Windows the shell starts and reports the missing command itself, so this
+    // cannot be told apart from a command that ran and failed.
+    test('a command that cannot start leaves the count alone', { skip: process.platform === 'win32' }, async () => {
+      const code = await runTests(['codecrane-no-such-command-xyz'], root, root);
+      assert.notEqual(code, 0);
+      assert.equal((await readStatus(root)).failingTests, 4);
+    });
+
+    test('it does not mark an agent as working: a person may be running the tests', async () => {
+      assert.equal((await readStatus(root)).agentAt, null);
+    });
+  });
+});
+
+describe('choosing the building', () => {
+  let root = '';
+  before(async () => {
+    root = await mkdtemp(join(tmpdir(), 'codecrane-bp-'));
+  });
+  after(async () => {
+    await rm(root, { recursive: true, force: true });
+  });
+
+  test('a written blueprint reads back, with and without a reason', async () => {
+    await writeBlueprint(root, { archetype: 'factory', reason: 'It processes orders.' });
+    assert.deepEqual(await readBlueprint(root), { archetype: 'factory', reason: 'It processes orders.' });
+    await writeBlueprint(root, { archetype: 'cabin' });
+    assert.deepEqual(await readBlueprint(root), { archetype: 'cabin' });
+    assert.deepEqual(parseBlueprint(await readFile(join(root, '.codecrane/blueprint.json'), 'utf8')), {
+      archetype: 'cabin',
+    });
+  });
+
+  test('the blueprint is not among the files kept out of git', async () => {
+    const ignore = await readFile(join(root, '.codecrane/.gitignore'), 'utf8');
+    assert.ok(!ignore.includes('blueprint'));
   });
 });

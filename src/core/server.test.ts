@@ -4,6 +4,7 @@ import { request } from 'node:http';
 import { tmpdir } from 'node:os';
 import { basename, join } from 'node:path';
 import { after, before, describe, test } from 'node:test';
+import { install } from './init.ts';
 import { type RunningServer, type SiteState, startServer } from './server.ts';
 import { updateStatus } from './status.ts';
 
@@ -133,14 +134,55 @@ describe('the local service', () => {
     assert.equal(s.files, 2);
   });
 
-  test('failing tests and a working agent, as the hooks report them, reach the page', async () => {
+  test('with no agent connected, editing the code is the sign that someone is working', async () => {
+    // rootA was edited a moment ago by the test above; rootB has not been touched.
+    assert.equal((await state(a.url)).agentActive, true);
+    assert.equal((await state(b.url)).agentActive, false);
+    const s = await untilEvent(
+      b.url,
+      (s) => s.agentActive,
+      () => writeFile(join(rootB, 'lib/c.py'), 'z\n'),
+    );
+    assert.equal(s.loc, 3);
+  });
+
+  test('with an agent connected, its hooks decide, and editing alone does not count', async () => {
+    const root = await project({ 'src/a.ts': 'a\n' });
+    await install(root, { node: 'node', script: null, fallback: 'node hook' }, ['codex'], { note: false });
+    const c = await startServer({ root, staticDir, port: PORT + 10 });
+    try {
+      const edited = await untilEvent(
+        c.url,
+        (s) => s.loc === 3,
+        () => writeFile(join(root, 'src/b.ts'), 'b\nc\n'),
+      );
+      assert.equal(edited.agentActive, false, 'an edit, but the agent has said nothing');
+      const working = await untilEvent(
+        c.url,
+        (s) => s.agentActive,
+        () => updateStatus(root, { failingTests: 3, agentAt: Date.now() }),
+      );
+      assert.equal(working.metrics.failingTests, 3);
+      // The hooks' own files are not counted as code.
+      assert.equal(working.loc, 3);
+      const stopped = await untilEvent(
+        c.url,
+        (s) => !s.agentActive,
+        () => updateStatus(root, { agentAt: null }),
+      );
+      assert.equal(stopped.metrics.failingTests, 3, 'stopping does not clear the cracks');
+    } finally {
+      await c.close();
+      await rm(root, { recursive: true, force: true });
+    }
+  });
+
+  test('failing tests reported by `codecrane test` reach the page with no agent at all', async () => {
     const s = await untilEvent(
       a.url,
-      (s) => s.metrics.failingTests === 3,
-      () => updateStatus(rootA, { failingTests: 3, agentAt: Date.now() }),
+      (s) => s.metrics.failingTests === 2,
+      () => updateStatus(rootA, { failingTests: 2 }),
     );
-    assert.equal(s.agentActive, true);
-    // The hooks' own files are not counted as code.
     assert.equal(s.loc, 6);
   });
 

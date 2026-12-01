@@ -8,8 +8,9 @@ import { extname, join, normalize, sep } from 'node:path';
 import type { ArchetypeId } from '../site/archetype.ts';
 import type { ProjectMetrics } from '../site/model.ts';
 import { guessArchetype, readBlueprint } from './blueprint.ts';
+import { connectedAgents } from './init.ts';
 import { Scanner } from './scan.ts';
-import { AGENT_STALE_MS, type Status, agentActive, readStatus } from './status.ts';
+import { AGENT_STALE_MS, agentActive, readStatus } from './status.ts';
 import { watchTree } from './watch.ts';
 
 /** What the page receives on every change. */
@@ -21,7 +22,7 @@ export interface SiteState {
   /** True when the agent chose the archetype; false when it is the size-based guess. */
   chosen: boolean;
   reason: string | null;
-  /** True while a coding agent is at work in the project, as reported by its hooks. */
+  /** True while work is going on: a connected agent says so, or, with none connected, the code is changing. */
   agentActive: boolean;
   metrics: ProjectMetrics;
 }
@@ -58,12 +59,37 @@ const PORT_TRIES = 20;
 /** Keeps idle event streams from being dropped by proxies and sleepy sockets. */
 const HEARTBEAT_MS = 25_000;
 
-async function readState(scanner: Scanner): Promise<{ state: SiteState; status: Status }> {
-  const [snap, blueprint, status] = await Promise.all([
+/** After an edit, work is taken to be going on for this long. Agents pause to think between edits. */
+export const ACTIVITY_MS = 2 * 60 * 1000;
+
+/** What the service remembers between scans to tell an edit from no change. */
+interface Memory {
+  /** The modules as of the last scan, or null before the first. */
+  modules: string | null;
+  /** When the code last changed while we were watching. */
+  editAt: number;
+}
+
+async function readState(scanner: Scanner, memory: Memory): Promise<{ state: SiteState; quietAt: number | null }> {
+  const [snap, blueprint, status, connected] = await Promise.all([
     scanner.scan(),
     readBlueprint(scanner.root),
     readStatus(scanner.root),
+    connectedAgents(scanner.root),
   ]);
+  const now = Date.now();
+  const modules = JSON.stringify(snap.metrics.modules);
+  if (memory.modules !== null && memory.modules !== modules) memory.editAt = now;
+  memory.modules = modules;
+
+  // A connected agent says when it starts and stops, which is exact. With none
+  // connected, the best sign that someone is working is that the code is changing.
+  let active = agentActive(status, now);
+  let quietAt = status.agentAt === null ? null : status.agentAt + AGENT_STALE_MS;
+  if (connected.length === 0) {
+    active = now - memory.editAt < ACTIVITY_MS;
+    quietAt = active ? memory.editAt + ACTIVITY_MS : null;
+  }
   const state: SiteState = {
     name: snap.name,
     files: snap.files,
@@ -71,10 +97,10 @@ async function readState(scanner: Scanner): Promise<{ state: SiteState; status: 
     archetype: blueprint?.archetype ?? guessArchetype(snap.metrics),
     chosen: blueprint !== null,
     reason: blueprint?.reason ?? null,
-    agentActive: agentActive(status, Date.now()),
+    agentActive: active,
     metrics: { ...snap.metrics, failingTests: status.failingTests },
   };
-  return { state, status };
+  return { state, quietAt };
 }
 
 function listen(server: Server, port: number, tries: number): Promise<number> {
@@ -107,14 +133,17 @@ export async function startServer(opts: ServerOptions): Promise<RunningServer> {
   let state: SiteState;
   let payload = '';
 
-  // An agent that stops without saying so (a crash, a closed laptop) goes
-  // quiet rather than idle. Look again at the moment its last sign of life expires.
+  const memory: Memory = { modules: null, editAt: -Infinity };
+
+  // "At work" ends by the clock: an agent that stops without saying so (a crash,
+  // a closed laptop) goes quiet, and so does a person who stops typing. Look
+  // again at the moment the current sign of life runs out.
   let expiry: NodeJS.Timeout | null = null;
-  const watchForSilence = (status: Status): void => {
+  const watchForSilence = (quietAt: number | null): void => {
     if (expiry !== null) clearTimeout(expiry);
     expiry = null;
-    if (status.agentAt === null) return;
-    const left = status.agentAt + AGENT_STALE_MS - Date.now();
+    if (quietAt === null) return;
+    const left = quietAt - Date.now();
     if (left > 0) expiry = setTimeout(() => void refresh(), left + 50);
   };
 
@@ -130,8 +159,8 @@ export async function startServer(opts: ServerOptions): Promise<RunningServer> {
     try {
       do {
         dirty = false;
-        const next = await readState(scanner);
-        watchForSilence(next.status);
+        const next = await readState(scanner, memory);
+        watchForSilence(next.quietAt);
         const text = JSON.stringify(next.state);
         if (text !== payload) {
           state = next.state;
@@ -146,10 +175,10 @@ export async function startServer(opts: ServerOptions): Promise<RunningServer> {
     }
   };
 
-  const first = await readState(scanner);
+  const first = await readState(scanner, memory);
   state = first.state;
   payload = JSON.stringify(state);
-  watchForSilence(first.status);
+  watchForSilence(first.quietAt);
   const stopWatching = watchTree(scanner.root, () => void refresh());
 
   const serveFile = async (req: IncomingMessage, res: ServerResponse): Promise<void> => {

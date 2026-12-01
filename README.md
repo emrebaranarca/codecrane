@@ -48,7 +48,7 @@ building shows it.
 | --- | --- | --- |
 | Claude Code (terminal and desktop app) | Yes | Yes |
 | Codex (terminal and desktop app) | Yes | Yes |
-| Antigravity (app, terminal and IDE) | Yes | Not yet: Antigravity does not pass test output to hooks |
+| Antigravity (app, terminal and IDE) | Yes | Yes, when the agent runs tests through `codecrane test` (see below) |
 
 The building itself grows with any tool, including agents running a local
 model: CodeCrane watches the files, not who writes them.
@@ -57,9 +57,13 @@ What `init` writes:
 
 - `.codecrane/hook.mjs`: one small script that all the agents call.
 - Claude Code: `.claude/settings.local.json`, and a skill.
-- Codex: `.codex/hooks.json`. Codex runs project hooks only after you review
-  them: run `/hooks` in Codex, or open Settings > Hooks in the app.
+- Codex: `.codex/hooks.json`. Codex ignores a project's hooks until you have
+  trusted the project and reviewed the hooks: open the project in Codex and
+  accept it, then run `/hooks`, or open Settings > Hooks in the app.
 - Antigravity: `.agents/hooks.json`.
+- `AGENTS.md`: a short section, when Codex or Antigravity is connected. It
+  tells the agent to run tests through `codecrane test` and how to pick the
+  building type. Skip it with `--no-agents-md`.
 
 To connect only some of them: `npx codecrane init --agent claude,codex`.
 `npx codecrane init --remove` takes all of it out again and leaves your other
@@ -68,6 +72,27 @@ settings as they were.
 In Claude Code, run `/codecrane-blueprint` and the agent reads the project and
 picks the building type that fits its character. Without this, the type is
 guessed from the project's size.
+
+## Any other agent, or none
+
+Two commands work with every tool, because every coding agent can run a
+command, and so can you:
+
+```
+npx codecrane test -- npm test
+npx codecrane blueprint factory --reason "It processes orders."
+```
+
+`codecrane test` runs your test command exactly as given, shows its output and
+exits with its exit code. On the way it reads how many tests failed, and those
+become the cracks. This is how failing tests reach the building from an agent
+whose hooks do not report test output (Antigravity), from an agent CodeCrane
+has no hooks for, or from you.
+
+`codecrane blueprint` chooses the building type, or shows the current one.
+
+When no agent is connected, the building takes the code changing as the sign
+that someone is at work.
 
 ### If you are an agent setting this up for someone
 
@@ -79,8 +104,8 @@ npx -y codecrane --detach
 ```
 
 Then pick the building: read the README and the main manifest, choose one of
-`tower`, `cabin`, `factory` or `prefab`, and write
-`.codecrane/blueprint.json` as `{"archetype": "...", "reason": "one sentence"}`.
+`tower`, `cabin`, `factory` or `prefab`, and run
+`npx -y codecrane blueprint <type> --reason "one sentence"`.
 
 ## What becomes what
 
@@ -108,6 +133,8 @@ codecrane [folder] [options]      Show a project as a building.
 codecrane stop [folder]           Stop the building for that project.
 codecrane init [folder]           Connect the coding agents on this machine to it.
 codecrane init [folder] --remove  Undo init.
+codecrane test -- <command>       Run a test command; its failures become cracks.
+codecrane blueprint [type]        Show or choose the building type.
 
   --detach      Start in the background and return.
   --browser     Use a browser tab instead of the floating window.

@@ -3,14 +3,15 @@
 // The agent decides by reading the project and writing
 // `.codecrane/blueprint.json`. Until it has, a size-based guess stands in.
 
-import { readFile } from 'node:fs/promises';
+import { readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import type { ArchetypeId } from '../site/archetype.ts';
 import type { ProjectMetrics } from '../site/model.ts';
+import { ensureStateDir } from './status.ts';
 
 export const BLUEPRINT_PATH = '.codecrane/blueprint.json';
 
-const KNOWN: readonly ArchetypeId[] = ['tower', 'cabin', 'factory', 'prefab'];
+export const ARCHETYPE_IDS: readonly ArchetypeId[] = ['tower', 'cabin', 'factory', 'prefab'];
 
 export interface Blueprint {
   archetype: ArchetypeId;
@@ -28,7 +29,7 @@ export function parseBlueprint(text: string): Blueprint | null {
   }
   if (typeof data !== 'object' || data === null) return null;
   const { archetype, reason } = data as Record<string, unknown>;
-  if (typeof archetype !== 'string' || !KNOWN.includes(archetype as ArchetypeId)) return null;
+  if (typeof archetype !== 'string' || !ARCHETYPE_IDS.includes(archetype as ArchetypeId)) return null;
   const out: Blueprint = { archetype: archetype as ArchetypeId };
   if (typeof reason === 'string') out.reason = reason;
   return out;
@@ -41,6 +42,12 @@ export async function readBlueprint(root: string): Promise<Blueprint | null> {
   } catch {
     return null;
   }
+}
+
+/** Save the project's blueprint. */
+export async function writeBlueprint(root: string, blueprint: Blueprint): Promise<void> {
+  await ensureStateDir(root);
+  await writeFile(join(root, BLUEPRINT_PATH), `${JSON.stringify(blueprint, null, 2)}\n`);
 }
 
 /** A stand-in choice by size alone: a few files get a prefab, a small project a lodge, the rest a tower. */
