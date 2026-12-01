@@ -5,6 +5,11 @@ on:
     branches: [main, master]
   pull_request:
 
+# A newer push makes an older run pointless. Stop it rather than pay for it.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   build:
     name: ${{ matrix.os }}
@@ -12,7 +17,10 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [macos-latest, windows-latest, ubuntu-latest]
+        # macOS is tested on the developer's own machine (npm test, npm run test:window).
+        # Its runners also cost ten times the minutes, so CI covers the two systems
+        # that cannot be tested locally.
+        os: [windows-latest, ubuntu-latest]
     steps:
       - uses: actions/checkout@v4
 
@@ -45,18 +53,8 @@ jobs:
       - name: Build the Tauri window
         run: npm run build:window:tauri
 
-      - name: Build the Swift window
-        if: runner.os == 'macOS'
-        run: npm run build:window
-
       # Each window opens for a few seconds and checks itself: placement,
       # dragging, resizing, and that the page loads and draws.
-      - name: Window self-test (macOS, Swift)
-        if: runner.os == 'macOS'
-        run: npm run test:window
-      - name: Window self-test (macOS, Tauri)
-        if: runner.os == 'macOS'
-        run: npm run test:window -- tauri
       - name: Window self-test (Windows)
         if: runner.os == 'Windows'
         run: npm run test:window

@@ -230,9 +230,10 @@ describe('install and uninstall on disk', () => {
     assert.equal(r.hook, join(root, HOOK_PATH));
     assert.equal(await readFile(join(root, HOOK_PATH), 'utf8'), '// hook\n');
     const settings = JSON.parse(await readFile(join(root, SETTINGS_PATH), 'utf8'));
+    // The command uses forward slashes everywhere, so it survives any shell on Windows too.
     assert.equal(
       settings.hooks.UserPromptSubmit[0].hooks[0].command,
-      `"/usr/bin/node" "${join(root, HOOK_PATH)}"`,
+      `"/usr/bin/node" "${join(root, HOOK_PATH).replaceAll('\\', '/')}"`,
     );
     const skill = await readFile(join(root, SKILL_DIR, 'SKILL.md'), 'utf8');
     assert.ok(skill.startsWith('---\nname: codecrane-blueprint\n'));
