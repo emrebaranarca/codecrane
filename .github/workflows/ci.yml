@@ -58,12 +58,10 @@ jobs:
       - name: Window self-test (Windows)
         if: runner.os == 'Windows'
         run: npm run test:window
-      # A virtual screen with a bare window manager is not a real desktop, so a
-      # failure here is reported but does not fail the build until this step has
-      # been seen to pass.
+      # Runs on a virtual screen with a bare window manager. That checks placement,
+      # dragging, resizing and the page, but not how the window looks on a real desktop.
       - name: Window self-test (Linux)
         if: runner.os == 'Linux'
-        continue-on-error: true
         run: xvfb-run -a sh -c 'openbox & sleep 1; npm run test:window'
 
       # The package as it would be published, installed into an empty folder and run.

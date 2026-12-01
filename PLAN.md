@@ -185,8 +185,9 @@ macOS dışındaki platformlar için ikinci bir pencere yazıldı:
 - **Boyut:** Derlenmiş Tauri penceresi 3,5 MB (Swift 166 KB).
 - **Testler:** Rust tarafında 10 yerleşim testi (`npm run test:window:rust`),
   pencerenin kendi 13 kontrolü (`npm run test:window -- tauri`).
-- **CI:** `.github/workflows/ci.yml` üç işletim sisteminde derler ve test
-  eder. Depo henüz GitHub'a gönderilmediği için hiç çalışmadı.
+- **CI:** `.github/workflows/ci.yml` Windows ve Linux'ta derler ve test
+  eder. macOS geliştiricinin kendi makinesinde test edilir; CI'da olmamasının
+  sebebi, macOS çalıştırıcılarının dakika hakkından 10 kat düşmesidir.
 
 Bu aşamada bulunan ve düzeltilen hatalar:
 
@@ -199,9 +200,12 @@ Bu aşamada bulunan ve düzeltilen hatalar:
 
 Sınırlar:
 
-- **Windows ve Linux'ta hiç çalıştırılmadı.** Tauri penceresi yalnızca
-  macOS'ta derlenip test edildi. O platformlara özgü davranışlar (şeffaflık,
-  görev çubuğunda görünmeme, tüm masaüstlerinde görünme) doğrulanmadı.
+- **Windows ve Linux CI'da doğrulandı, gerçek bir masaüstünde değil.** İki
+  sistemde de pencere derlendi ve kendi 13 kontrolünü geçti (Linux'ta sanal
+  ekranda). Yerleşim, sürükleme, boyut değişimi ve sayfanın çizilmesi
+  doğrulandı. Şeffaflığın, görev çubuğunda görünmemenin ve tüm masaüstlerinde
+  görünmenin gerçek bir Windows ya da Linux masaüstünde nasıl durduğunu
+  henüz kimse görmedi.
 - Linux'ta Wayland, pencerelerin kendi konumunu ve "hep üstte" durumunu
   belirlemesine izin vermez. Orada pencere köşeye yerleşmeyebilir; X11'de
   sorun beklenmez.
@@ -248,16 +252,35 @@ Bu aşamada bulunan ve düzeltilen hata:
   aşamadan beri vardı, hep boş portla test edildiği için görülmemişti. Artık
   iki sunucuyu aynı portta başlatan bir test var.
 
+## GitHub ve CI
+
+Depo: `emrebaranarca/codecrane` (gizli). İlk gönderimden sonraki CI
+sonuçları:
+
+| Sistem | Birim testleri | Rust testleri | Pencere kontrolleri | Paket kurulup çalıştı |
+|---|---|---|---|---|
+| Windows | 92 / 92 | 10 / 10 | 13 / 13 | evet |
+| Linux | 92 / 92 | 10 / 10 | 13 / 13 (sanal ekran) | evet |
+| macOS | 92 / 92 | 10 / 10 | 13 / 13 (Swift), 13 / 13 (Tauri) | evet |
+
+macOS satırı ilk çalışmadandır; sonrasında macOS CI'dan çıkarıldı.
+
+İlk çalışmada Windows'ta bir test kaldı. Hata testin beklentisindeydi: hook
+komutundaki yol Windows'ta bilerek düz eğik çizgiye çevrilir, test ters eğik
+çizgili yolu bekliyordu.
+
+Derlenen pencere boyutları: Windows 3,2 MB, Linux 3,9 MB, macOS 389 KB. Üçü
+birlikte paket yaklaşık 3 MB olur.
+
 Yayınlamak için kalanlar:
 
 - `package.json` içindeki `"private": true` satırı bilerek duruyor; yanlışlıkla
   yayını engeller. Yayına karar verilince kaldırılır.
 - npm'de `codecrane` adının hâlâ boş olduğu doğrulanmalı.
-- Depo GitHub'a gönderilmeli ve bir `NPM_TOKEN` tanımlanmalı. CI ve yayın
-  betikleri henüz hiç çalışmadı.
-- Windows ve Linux pencereleri ilk kez CI'da derlenip denenecek.
+- Yayın betiği (`release.yml`) hiç çalışmadı. Bir `NPM_TOKEN` tanımlanmalı.
 - Lisans MIT, telif satırında git kullanıcı adı yazıyor. İkisi de
   değiştirilebilir.
+- Depo gizli. Açık kaynak yayın için herkese açık yapılmalı.
 
 ## Bilinen sınırlar
 
