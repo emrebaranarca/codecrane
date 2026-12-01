@@ -21,6 +21,8 @@
   "include": [
     "src",
     "scripts",
+    "vscode/src",
+    "vscode/test",
     "vite.config.ts"
   ]
 }

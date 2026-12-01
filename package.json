@@ -36,14 +36,18 @@
     "build:window": "sh scripts/build-window-macos.sh",
     "build:window:tauri": "cargo build --release --manifest-path native/tauri/Cargo.toml",
     "collect:bin": "node scripts/collect-bin.ts",
-    "test": "node --test \"src/**/*.test.ts\"",
+    "test": "node --test \"src/**/*.test.ts\" \"vscode/src/**/*.test.ts\"",
     "test:window": "node scripts/window-selftest.ts",
     "test:window:rust": "cargo test --release --manifest-path native/tauri/Cargo.toml",
     "live": "vite build && node src/core/cli.ts",
-    "prepack": "npm run build"
+    "prepack": "npm run build",
+    "build:vscode": "npm run build:pages && vite build -c vscode/vite.config.ts && node scripts/copy-pages.ts",
+    "test:vscode": "npm run build:vscode && node vscode/test/run.ts"
   },
   "devDependencies": {
     "@types/node": "^26.6.11",
+    "@types/vscode": "1.93",
+    "@vscode/test-electron": "^3.1.0",
     "typescript": "^7.0.2",
     "vite": "^8.4.0"
   }

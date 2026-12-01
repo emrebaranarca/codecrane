@@ -64,6 +64,14 @@ jobs:
         if: runner.os == 'Linux'
         run: xvfb-run -a sh -c 'openbox & sleep 1; npm run test:window'
 
+      # The editor extension, run inside a real VS Code on a throwaway project.
+      - name: VS Code extension (Windows)
+        if: runner.os == 'Windows'
+        run: npm run test:vscode
+      - name: VS Code extension (Linux)
+        if: runner.os == 'Linux'
+        run: xvfb-run -a npm run test:vscode
+
       # The package as it would be published, installed into an empty folder and run.
       - name: Pack and run the packed program
         shell: bash

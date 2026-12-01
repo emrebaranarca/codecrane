@@ -107,6 +107,23 @@ Then pick the building: read the README and the main manifest, choose one of
 `tower`, `cabin`, `factory` or `prefab`, and run
 `npx -y codecrane blueprint <type> --reason "one sentence"`.
 
+## In your editor
+
+There is an extension for VS Code and the editors built on it (Cursor,
+Antigravity IDE). It puts the building in a section of the Explorer side bar
+and needs nothing installed beside it. Tests you or an agent run in the
+integrated terminal become cracks.
+
+It is not on the extension marketplaces yet. To try it from this repository:
+
+```
+npm install
+npm run build:vscode
+code --extensionDevelopmentPath=vscode .
+```
+
+The floating window works beside any editor in the meantime: it sits on top of it.
+
 ## What becomes what
 
 | In the code | In the building |
@@ -177,6 +194,7 @@ npm test                 # unit tests
 npm run build:window     # the macOS window (Swift)
 npm run build:window:tauri   # the Windows and Linux window (Rust, Tauri)
 npm run test:window      # the window checks itself on screen
+npm run test:vscode      # the editor extension, inside a real VS Code
 ```
 
 The renderer draws every pixel in code; there are no image assets.

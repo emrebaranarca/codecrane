@@ -1,0 +1,5 @@
+src/**
+test/**
+vite.config.ts
+**/*.map
+.vscode-test/**

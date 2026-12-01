@@ -14,6 +14,11 @@ if (new URLSearchParams(location.search).get('view') === 'window') {
 
 const site = new Site();
 const canvas = el<HTMLCanvasElement>('view');
+
+/** A window that frames this page cannot look inside it, so say when a frame is up. */
+function announce(): void {
+  if (window.parent !== window) window.parent.postMessage('codecrane:drawn', '*');
+}
 let ready = false;
 
 function apply(state: SiteState): void {
@@ -26,6 +31,7 @@ function apply(state: SiteState): void {
     ready = true;
     // Draw now instead of waiting for the next animation tick, which a background window may delay.
     blit(canvas, site.render());
+    announce();
   }
   document.title = `${state.name} — CodeCrane`;
   el('name').textContent = state.name;
@@ -55,7 +61,6 @@ startLoop({
     if (!ready) return;
     blit(canvas, frame);
     el('caption').dataset.busy = String(site.busy);
-    // A window that frames this page cannot look inside it, so say when a frame is up.
-    if (window.parent !== window) window.parent.postMessage('codecrane:drawn', '*');
+    announce();
   },
 });

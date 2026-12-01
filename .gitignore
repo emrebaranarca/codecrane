@@ -7,3 +7,7 @@ native/tauri/target
 native/tauri/gen
 *.tgz
 .DS_Store
+vscode/out
+vscode/pages
+.vscode-test
+*.vsix

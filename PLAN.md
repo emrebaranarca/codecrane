@@ -428,6 +428,58 @@ Sınırlar:
 - Yerel model kullanan araçlarla (OpenCode, Cline, Aider) hiç denenmedi.
 
 
+### 6. aşama, 3. adım: editör eklentisi (yapıldı, yayınlanmadı)
+
+`vscode/` klasörü. VS Code ve onun üzerine kurulu editörler için.
+
+- **Kurulum gerektirmez.** Komut satırı aracıyla aynı çekirdeği editörün
+  içinde çalıştırır. Derlenmiş hali 35 KB, yanında canlı sayfa.
+- **Görünüm:** Bina, dosya gezgininin altındaki "CodeCrane" bölümünde durur.
+  Başka bir panele sürüklenebilir.
+- **Terminaldeki testler çatlak olur.** Editörün terminalinde çalışan test
+  komutunun çıktısını ve çıkış kodunu okur; kim çalıştırırsa çalıştırsın.
+  Kendi `codecrane test` sarmalayıcımızı dinlemez, o zaten kaydeder.
+- **Komutlar:** bina türünü seçme, binayı tarayıcıda açma.
+- **Kullanılmadığı projeye dokunmaz.** Bölüm açılmadıkça servis başlamaz ve
+  `.codecrane` klasörü oluşmaz. `codecrane` zaten o klasör için çalışıyorsa
+  ikinci bir servis başlatmaz, ona bağlanır.
+- **Güvenlik:** Görünümdeki sayfa yalnızca yerel servisi çerçeveler; tek bir
+  küçük betiğe izin verir (çizim haberini eklentiye iletir).
+
+Gerçek editörlerde otomatik test (`npm run test:vscode`): eklenti gerçek
+bir editörde, geçici bir projede çalıştırılır.
+
+| Editör | Sonuç |
+|---|---|
+| VS Code 1.139 | 7 / 7 |
+| Cursor 1.128 | 7 / 7 |
+| Antigravity IDE 1.107 | 6 / 7; terminal testi atlandı (kabuk entegrasyonu 15 saniyede devreye girmedi) |
+
+Kontroller: görünüm açılmadan projeye dokunmuyor; görünüm açılınca servis
+başlıyor; sayfa eklentinin içinden sunuluyor; bina görünümün içinde
+çiziliyor; dosya değişikliği binaya ulaşıyor; komut bina türünü seçiyor;
+terminalde çalışan kırık test kaydediliyor.
+
+Sınırlar:
+
+- **Görünüm yalnızca VS Code'da, koyu temada görüldü.** Ekran görüntüsüyle
+  doğrulandı: bina dosya gezgininin altındaki bölümde çiziliyor, durum satırı
+  okunuyor. Binanın arkasındaki kutu kenar çubuğundan bir ton koyu duruyor;
+  bunun sayfadan mı yoksa VS Code'un görünüm zemininden mi geldiği
+  ayırt edilemedi. Kozmetik.
+- **Açık tema, Cursor ve Antigravity IDE'deki görünüm gözle kontrol
+  edilmedi.** O editörlerde bina çizildiği programla doğrulandı, ekran
+  görüntüsü alınmadı. Açık temada sayfa koyu bir kart olarak kalır.
+- Varsayılan bölüm yüksekliğinde bina küçük görünür; bölüm büyütülünce büyür.
+- **Yayınlanmadı.** VS Code Marketplace ve Open VSX için bir yayıncı hesabı
+  gerekir. `vscode/package.json` içindeki `publisher` alanı yer tutucudur.
+  `.vsix` paketi de henüz üretilmedi.
+- Terminal testi, kabuk entegrasyonu olmayan terminallerde (eski Windows
+  Komut İstemi, bazı özel kabuk ayarları) çalışmaz.
+- Birden fazla klasörlü çalışma alanında yalnızca ilk klasör çizilir.
+- Agent bağlama (`codecrane init`) eklentiden yapılamıyor; terminalden
+  çalıştırılmalı.
+
 ## Bilinen sınırlar
 
 - Taban alanı değişince bina bir anda genişler, arada animasyon yok.

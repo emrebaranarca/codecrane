@@ -1,0 +1,39 @@
+{
+  "name": "codecrane",
+  "displayName": "CodeCrane",
+  "description": "Your codebase as a living construction site: a pixel-art building in the sidebar that grows as you and your coding agent write code.",
+  "version": "0.1.0",
+  "publisher": "codecrane",
+  "license": "MIT",
+  "private": true,
+  "engines": {
+    "vscode": "^1.93.0"
+  },
+  "categories": ["Visualization", "Other"],
+  "keywords": ["codecrane", "pixel art", "visualization", "coding agent", "companion"],
+  "main": "./out/extension.cjs",
+  "activationEvents": ["workspaceContains:.codecrane"],
+  "contributes": {
+    "views": {
+      "explorer": [
+        {
+          "type": "webview",
+          "id": "codecrane.building",
+          "name": "CodeCrane"
+        }
+      ]
+    },
+    "commands": [
+      {
+        "command": "codecrane.chooseBuilding",
+        "title": "Choose Building Type",
+        "category": "CodeCrane"
+      },
+      {
+        "command": "codecrane.openInBrowser",
+        "title": "Open Building in Browser",
+        "category": "CodeCrane"
+      }
+    ]
+  }
+}
