@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { execFile } from 'node:child_process';
 import { existsSync } from 'node:fs';
 import { mkdir, mkdtemp, rm, utimes, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
@@ -8,7 +9,8 @@ import { guessArchetype, parseBlueprint, readBlueprint } from './blueprint.ts';
 import { isCounted, listFiles } from './files.ts';
 import { countLines } from './lines.ts';
 import { type FileStat, groupModules } from './modules.ts';
-import { Scanner } from './scan.ts';
+import { strHash } from '../engine/hash.ts';
+import { Scanner, projectIdentity } from './scan.ts';
 import { isNoise } from './watch.ts';
 
 const bytes = (s: string): Uint8Array => new TextEncoder().encode(s);
@@ -203,6 +205,15 @@ describe('Scanner on a folder without git', () => {
     ]);
   });
 
+  test('outside git, a project is known by its folder name', async () => {
+    const { basename } = await import('node:path');
+    assert.equal(await projectIdentity(root), basename(root));
+    const scanner = new Scanner(root);
+    const seed = (await scanner.scan()).seed;
+    assert.equal(seed, strHash(basename(root)));
+    assert.equal((await scanner.scan()).seed, seed, 'the same on every scan');
+  });
+
   test('a rescan picks up edits, new files and deletions', async () => {
     const scanner = new Scanner(root);
     await scanner.scan();
@@ -277,5 +288,40 @@ describe('floating window', () => {
     const { followArgs } = await import('./window.ts');
     assert.deepEqual(followArgs('swift', 123), ['--parent', '123']);
     assert.deepEqual(followArgs('tauri', 123), ['--watch-stdin']);
+  });
+});
+
+describe('a project in git', () => {
+  const run = (cwd: string, ...args: string[]): Promise<void> =>
+    new Promise((resolve, reject) => {
+      execFile('git', ['-C', cwd, ...args], (err) => (err ? reject(err) : resolve()));
+    });
+  let base = '';
+  before(async () => {
+    delete process.env.GIT_CEILING_DIRECTORIES;
+    base = await mkdtemp(join(tmpdir(), 'codecrane-git-'));
+    const repo = join(base, 'original');
+    await mkdir(join(repo, 'packages', 'a'), { recursive: true });
+    await writeFile(join(repo, 'packages', 'a', 'x.ts'), 'x\n');
+    await run(repo, 'init', '-q');
+    await run(repo, '-c', 'user.name=t', '-c', 'user.email=t@example.com', 'commit', '-q', '--allow-empty', '-m', 'first');
+    await run(base, 'clone', '-q', repo, join(base, 'renamed-clone'));
+  });
+  after(async () => {
+    process.env.GIT_CEILING_DIRECTORIES = tmpdir();
+    await rm(base, { recursive: true, force: true });
+  });
+
+  test('a clone under another folder name is the same project', async () => {
+    const original = await projectIdentity(join(base, 'original'));
+    assert.match(original, /^[0-9a-f]{40}:$/);
+    assert.equal(await projectIdentity(join(base, 'renamed-clone')), original);
+  });
+
+  test('a folder inside a repository is a project of its own', async () => {
+    const whole = await projectIdentity(join(base, 'original'));
+    const part = await projectIdentity(join(base, 'original', 'packages', 'a'));
+    assert.equal(part, `${whole}packages/a/`);
+    assert.notEqual(strHash(part), strHash(whole));
   });
 });

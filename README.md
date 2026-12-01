@@ -13,6 +13,7 @@ coding agent write code.
 - Delete code and floors come down.
 - Break a test and a crack runs down the facade.
 - Each project gets the building that fits it: an office tower, a mountain lodge, a factory or a stack of prefab containers.
+- No two projects look alike. A project's own fingerprint picks its colors, windows, roof and surroundings, and it always gets the same building back.
 
 It stays with you for as long as the session runs, and picks up where it left off the next day.
 
@@ -135,6 +136,13 @@ The floating window works beside any editor in the meantime: it sits on top of i
 | The agent is working | Lights on in the crane cab; factory chimneys smoke |
 | Code deleted | Floors taken down |
 
+Size and shape come from the code. The look comes from the project itself:
+its fingerprint is taken from the repository's first commit, so every clone of
+a project draws the same building, and two projects with the same amount of
+code still look different. There are thousands of combinations of wall
+colors, window shapes, roofs and surroundings for each kind of building, and
+millions for the tower.
+
 A folder that holds most of the code (think `src/`) is opened into its own
 subfolders, so a project does not collapse into one block. The five largest
 folders get a building each; the rest share the last one.
@@ -188,7 +196,7 @@ Requires Node.js 20 or later.
 
 ```
 npm install
-npm run dev              # the renderer demo, with fake data
+npm run dev              # the renderer demo, with fake data (and /gallery.html)
 npm run live             # run from source against this folder
 npm test                 # unit tests
 npm run build:window     # the macOS window (Swift)

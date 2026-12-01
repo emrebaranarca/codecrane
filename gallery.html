@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>CodeCrane — gallery</title>
+    <style>
+      :root { --bg: #14151f; --line: #2c2f44; --text: #e6e8f2; --dim: #8e93ad; --accent: #f6c445; color-scheme: dark; }
+      * { box-sizing: border-box; }
+      body {
+        margin: 0;
+        padding: 20px 24px 40px;
+        background: var(--bg);
+        color: var(--text);
+        font: 13px/1.45 ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+      }
+      header { display: flex; align-items: baseline; gap: 16px; flex-wrap: wrap; margin-bottom: 6px; }
+      h1 { font-size: 15px; margin: 0; }
+      h1 span { color: var(--accent); }
+      p { color: var(--dim); margin: 0 0 14px; max-width: 80ch; }
+      button {
+        font: inherit; color: var(--text); background: #262a3d; border: 1px solid var(--line);
+        border-radius: 6px; padding: 5px 10px; cursor: pointer;
+      }
+      button:hover { background: #30354d; }
+      h2 { font-size: 11px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--dim); margin: 18px 0 8px; }
+      .row { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 10px; }
+      figure {
+        margin: 0; border: 1px solid var(--line); border-radius: 10px; overflow: hidden;
+        background: radial-gradient(120% 90% at 50% 100%, #23263a 0%, var(--bg) 75%);
+      }
+      .stage { height: var(--h, 220px); display: flex; align-items: flex-end; justify-content: center; padding: 8px; }
+      canvas { image-rendering: pixelated; display: block; }
+      figcaption { padding: 5px 9px; color: var(--dim); border-top: 1px solid var(--line); font-size: 11px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+      figcaption b { color: var(--text); font-weight: 600; }
+      #check { color: var(--dim); }
+    </style>
+  </head>
+  <body>
+    <header>
+      <h1>Code<span>Crane</span> gallery</h1>
+      <button id="shuffle">Six other projects</button>
+      <span id="check"></span>
+    </header>
+    <p>
+      Every building in a row is drawn from the same code: the same folders, files and line counts.
+      Only the project differs. A project's name decides its fingerprint, and it always gets the same building.
+    </p>
+    <div id="rows"></div>
+    <script type="module" src="/src/demo/gallery.ts"></script>
+  </body>
+</html>

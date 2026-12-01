@@ -23,6 +23,7 @@ let ready = false;
 
 function apply(state: SiteState): void {
   site.archetype = state.archetype;
+  site.seed = state.seed;
   site.agentActive = state.agentActive;
   site.setMetrics(state.metrics);
   // The code that already exists is already built. Only later changes animate.

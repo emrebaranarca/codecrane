@@ -1,0 +1,134 @@
+// The gallery: the same code drawn for different projects, to judge how much
+// a project's fingerprint changes its building.
+
+import { strHash } from '../engine/hash';
+import { ARCHETYPES } from '../site/arch';
+import type { ArchetypeId } from '../site/archetype';
+import type { ModuleMetrics } from '../site/model';
+import { Site } from '../site/site';
+import { blit } from '../ui/loop';
+
+const ROWS: { type: ArchetypeId; height: number; modules: ModuleMetrics[] }[] = [
+  {
+    type: 'tower',
+    height: 330,
+    modules: [
+      { name: 'src', files: 30, loc: 5200 },
+      { name: 'ui', files: 14, loc: 2300 },
+      { name: 'api', files: 10, loc: 1500 },
+      { name: 'tests', files: 12, loc: 1000 },
+    ],
+  },
+  {
+    type: 'cabin',
+    height: 210,
+    modules: [
+      { name: 'src', files: 9, loc: 1400 },
+      { name: 'tests', files: 4, loc: 420 },
+      { name: 'scripts', files: 2, loc: 120 },
+    ],
+  },
+  {
+    type: 'factory',
+    height: 210,
+    modules: [
+      { name: 'workers', files: 12, loc: 2200 },
+      { name: 'api', files: 8, loc: 1100 },
+      { name: 'queue', files: 5, loc: 600 },
+    ],
+  },
+  {
+    type: 'prefab',
+    height: 180,
+    modules: [
+      { name: 'scripts', files: 3, loc: 260 },
+      { name: 'tools', files: 2, loc: 110 },
+    ],
+  },
+];
+
+const NAMES = [
+  'atlas', 'billing', 'cosmos', 'dune', 'ember', 'fjord', 'garnet', 'harbor', 'iris', 'juniper',
+  'kestrel', 'lumen', 'mosaic', 'nimbus', 'orchard', 'pilot', 'quartz', 'relay', 'saffron', 'tundra',
+  'umbra', 'vertex', 'willow', 'xenon', 'yonder', 'zephyr', 'anchor', 'beacon', 'cinder', 'drift',
+];
+
+/** One finished building for a project of this name. */
+function build(type: ArchetypeId, modules: ModuleMetrics[], name: string): ImageData {
+  const site = new Site();
+  site.archetype = type;
+  site.seed = strHash(name);
+  site.setMetrics({ modules: modules.map((m) => ({ ...m })), failingTests: 0 });
+  site.settle();
+  const frame = site.render();
+  // The site reuses its buffer, so keep a copy.
+  return new ImageData(new Uint8ClampedArray(frame.data), frame.width, frame.height);
+}
+
+function same(a: ImageData, b: ImageData): boolean {
+  if (a.width !== b.width || a.height !== b.height) return false;
+  for (let i = 0; i < a.data.length; i++) if (a.data[i] !== b.data[i]) return false;
+  return true;
+}
+
+// ?only=tower shows one kind of building, larger, three to a row.
+const only = new URLSearchParams(location.search).get('only');
+let offset = 0;
+
+function show(): void {
+  const rows = document.getElementById('rows') as HTMLElement;
+  rows.replaceChildren();
+  const names = Array.from({ length: 6 }, (_, i) => NAMES[(offset + i) % NAMES.length]);
+  let distinct = 0;
+  let pairs = 0;
+  let repeatable = true;
+
+  for (const row of ROWS) {
+    if (only !== null && row.type !== only) continue;
+    const title = document.createElement('h2');
+    const lines = row.modules.reduce((n, m) => n + m.loc, 0);
+    title.textContent = `${ARCHETYPES[row.type].label}: ${lines.toLocaleString('en-US')} lines in ${row.modules.length} folders, six projects`;
+    const grid = document.createElement('div');
+    grid.className = 'row';
+    if (only !== null) grid.style.gridTemplateColumns = 'repeat(3, minmax(0, 1fr))';
+    rows.append(title, grid);
+
+    const frames = names.map((name) => build(row.type, row.modules, name));
+    // The same project, drawn a second time, must come out pixel for pixel the same.
+    if (!same(frames[0], build(row.type, row.modules, names[0]))) repeatable = false;
+    for (let i = 0; i < frames.length; i++) {
+      for (let j = i + 1; j < frames.length; j++) {
+        pairs++;
+        if (!same(frames[i], frames[j])) distinct++;
+      }
+    }
+
+    frames.forEach((frame, i) => {
+      const figure = document.createElement('figure');
+      const stage = document.createElement('div');
+      stage.className = 'stage';
+      stage.style.setProperty('--h', `${only === null ? row.height : row.height * 1.6}px`);
+      const canvas = document.createElement('canvas');
+      stage.append(canvas);
+      const caption = document.createElement('figcaption');
+      caption.innerHTML = `<b>${names[i]}</b>`;
+      figure.append(stage, caption);
+      grid.append(figure);
+      blit(canvas, frame);
+    });
+  }
+
+  const check = document.getElementById('check') as HTMLElement;
+  check.textContent =
+    `${distinct} of ${pairs} pairs differ · ` + (repeatable ? 'redrawing a project gives the same pixels' : 'NOT REPEATABLE');
+  check.dataset.distinct = String(distinct);
+  check.dataset.pairs = String(pairs);
+  check.dataset.repeatable = String(repeatable);
+}
+
+(document.getElementById('shuffle') as HTMLElement).onclick = () => {
+  offset = (offset + 6) % NAMES.length;
+  show();
+};
+window.addEventListener('resize', show);
+show();

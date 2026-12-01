@@ -480,6 +480,50 @@ Sınırlar:
 - Agent bağlama (`codecrane init`) eklentiden yapılamıyor; terminalden
   çalıştırılmalı.
 
+## Parmak izi: her projeye kendi binası (yapıldı)
+
+Sorun: aynı boyutta ve aynı klasör yapısında iki proje neredeyse ikiz bina
+alıyordu. Renkler, cephe, çatı ve çevre herkeste aynıydı.
+
+Çözüm: her projenin değişmez bir tohum sayısı var. Git deposunda deponun ilk
+commit'inden ve klasörün depo içindeki yerinden türer; yani bir projenin her
+kopyası, klasör adı ne olursa olsun aynı binayı alır. Git yoksa klasör adından
+türer. Bu sayı binanın görünen seçimlerini belirler (`src/site/traits.ts`).
+
+| Tür | Değişenler | Yaklaşık kombinasyon |
+|---|---|---|
+| Kule | 12 renk ailesi, 6 cam rengi, 3 ışık rengi, 5 pencere biçimi, kat bantları, köşe sütunları, 6 sundurma rengi, 6 çatı tipi (düz, basamaklı taç, piramit, bahçe, su deposu, helikopter pisti), avlu zemini, konteyner rengi | 18 milyon |
+| Dağ evi | 8 ahşap ailesi, 8 çatı rengi, kar, 6 panjur rengi, panjurlu ya da panjursuz, 4 çiçek rengi, 3 taş türü, bacanın yeri | 180 bin |
+| Fabrika | 8 duvar ailesi, 5 çatı sacı, 4 cam tonu, 5 baca bandı, 1-3 baca, taban şeridi, tuğla ya da sac, 3 avlu zemini | 650 bin |
+| Prefabrik | 10 konteyner ailesi, 7 şerit, 4 kapı rengi, oluklu ya da lambri, pencere biçimi, çatı üstü (çanak, güneş paneli, bayrak), 3 zemin | 67 bin |
+
+Her türde ek binaların çatıları ayrıca seçilir ve çevre de projeye göre
+değişir: hangi noktaların ağaçlandırıldığı, ağaç mı çalı mı, sokak lambası,
+park etmiş araba ve rengi. Bunlar tablodaki sayılara dahil değil. Sayılar
+seçeneklerin çarpımıdır; hepsi bir bakışta ayırt edilemez.
+
+Doğrulama:
+
+- Galeri sayfası (`npm run dev`, sonra `/gallery.html`): her türden altı
+  farklı proje, aynı kodla yan yana. 60 çiftin 60'ı piksel düzeyinde farklı,
+  aynı proje yeniden çizildiğinde piksel piksel aynı.
+- Dört türün galerisi tarayıcıda gözle incelendi.
+- Kimlik için testler: git dışında klasör adı; bir kopya başka klasör adıyla
+  aynı kimlik; depo içindeki alt klasör ayrı kimlik; aynı klasör için iki
+  servis aynı tohumu verir.
+
+Sınırlar:
+
+- Dağ evlerinde fark daha yumuşak: görüntüye çatı hâkim ve renklerin çoğu
+  kahverengi-kırmızı ailesinden.
+- Henüz hiç commit'i olmayan bir depoda kimlik klasör adından gelir; ilk
+  commit atılınca bir kereliğine değişir.
+- Agent'ın karakter seçmesi (ikinci katman: renk ailesi, malzeme, üslup)
+  yapılmadı. Şu an görünüşü yalnızca tohum belirliyor; agent yalnızca türü
+  seçiyor.
+- Çizim motorunun otomatik testi yok; yalnızca galerideki piksel
+  karşılaştırması ve gözle inceleme var.
+
 ## Bilinen sınırlar
 
 - Taban alanı değişince bina bir anda genişler, arada animasyon yok.

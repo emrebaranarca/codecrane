@@ -1,7 +1,9 @@
 // Reads a project folder into the metrics the renderer draws.
 
+import { execFile } from 'node:child_process';
 import { readFile, stat } from 'node:fs/promises';
 import { basename, join, resolve } from 'node:path';
+import { strHash } from '../engine/hash.ts';
 import type { ProjectMetrics } from '../site/model.ts';
 import { listFiles } from './files.ts';
 import { countLines } from './lines.ts';
@@ -12,9 +14,34 @@ const MAX_FILE_BYTES = 512 * 1024;
 /** Files read at once. */
 const PARALLEL = 24;
 
+/** One line of output from a git command run in `root`, or null if it fails. */
+function git(root: string, args: string[]): Promise<string | null> {
+  return new Promise((resolve) => {
+    execFile('git', ['-C', root, ...args], { windowsHide: true }, (err, stdout) => {
+      const line = err ? '' : stdout.trim().split('\n')[0].trim();
+      resolve(line === '' ? null : line);
+    });
+  });
+}
+
+/**
+ * What makes this project itself, as text. Inside a git repository it is the
+ * repository's first commit plus the folder's place in it, so every clone of
+ * a project gets the same building whatever its folder is called. Elsewhere
+ * it is the folder's name.
+ */
+export async function projectIdentity(root: string): Promise<string> {
+  const first = await git(root, ['rev-list', '--max-parents=0', 'HEAD']);
+  if (first === null) return basename(root);
+  const within = (await git(root, ['rev-parse', '--show-prefix'])) ?? '';
+  return `${first}:${within}`;
+}
+
 export interface Snapshot {
   /** Folder name of the project. */
   name: string;
+  /** The project's fingerprint: the number its building's look is drawn from. */
+  seed: number;
   files: number;
   loc: number;
   metrics: ProjectMetrics;
@@ -35,6 +62,7 @@ export class Scanner {
   readonly root: string;
   private cache = new Map<string, Cached>();
   private open = new Set<string>();
+  private seed: number | null = null;
 
   constructor(root: string) {
     this.root = resolve(root);
@@ -57,9 +85,12 @@ export class Scanner {
     this.cache = next;
 
     const name = basename(this.root);
+    // Worked out once: a project does not change who it is while we watch it.
+    this.seed ??= strHash(await projectIdentity(this.root));
     stats.sort((a, b) => (a.path < b.path ? -1 : 1));
     return {
       name,
+      seed: this.seed,
       files: stats.length,
       loc: stats.reduce((n, f) => n + f.loc, 0),
       metrics: { modules: groupModules(stats, name, this.open), failingTests: 0 },

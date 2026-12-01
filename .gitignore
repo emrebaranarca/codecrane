@@ -11,3 +11,4 @@ vscode/out
 vscode/pages
 .vscode-test
 *.vsix
+.codecrane/

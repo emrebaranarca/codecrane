@@ -16,6 +16,8 @@ import { watchTree } from './watch.ts';
 /** What the page receives on every change. */
 export interface SiteState {
   name: string;
+  /** The project's fingerprint: the number its building's look is drawn from. */
+  seed: number;
   files: number;
   loc: number;
   archetype: ArchetypeId;
@@ -92,6 +94,7 @@ async function readState(scanner: Scanner, memory: Memory): Promise<{ state: Sit
   }
   const state: SiteState = {
     name: snap.name,
+    seed: snap.seed,
     files: snap.files,
     loc: snap.loc,
     archetype: blueprint?.archetype ?? guessArchetype(snap.metrics),

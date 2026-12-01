@@ -2,17 +2,39 @@ import { type Color, type PixelBuffer, hex, shade } from '../../engine/pixels';
 import { hash3 } from '../../engine/hash';
 import type { Archetype, MassView } from '../archetype';
 import { drawGround, grass } from '../draw-ground';
-import { drawLogs, drawPine, drawSmoke } from '../draw-props';
+import { drawLogs, drawPine, drawSmoke, drawSurroundings } from '../draw-props';
 import { C, L } from '../palette';
+import { K } from '../traits';
 
-const ROOF = hex('#a23e48');
 const DOOR = hex('#6a4230');
+const family = (...colors: string[]): Color[] => colors.map(hex);
+
+// Eight families of timber, one color per building in the group.
+const PALETTES = [
+  family('#b9783f', '#c8935a', '#a3653a', '#bf9468', '#94694a'), // warm brown
+  family('#d9b382', '#e3c79a', '#c9a06a', '#ecd5ad', '#b98f5c'), // light pine
+  family('#7a4f33', '#8d5f3e', '#6a422c', '#9a6c48', '#5f3b27'), // walnut
+  family('#ece3d0', '#d9cdb4', '#f4eee0', '#c9bc9f', '#e3d8c0'), // whitewash
+  family('#a3423a', '#b85a4a', '#8f362f', '#c96f5c', '#7d2f2a'), // red barn
+  family('#9a9488', '#b0aa9c', '#857f73', '#c2bcae', '#746f64'), // weathered gray
+  family('#d8a04a', '#e6b866', '#c48a3a', '#efcb86', '#b07a30'), // honey
+  family('#5f7d5a', '#77936f', '#4f6a4b', '#8fa886', '#44593f'), // forest green boards
+];
+const ROOFS = ['#a23e48', '#3f7d5a', '#4f6a8f', '#7a5a3c', '#6b7488', '#2f3a5c', '#c8694a', '#4a4a52'].map(hex);
+const SHUTTERS = ['#257179', '#b13e53', '#29366f', '#2f5d3a', '#d8a13c', '#f4f4f4'].map(hex);
+const FLOWERS = ['#b13e53', '#ffcd75', '#b9a7e0', '#f4f4f4'].map(hex);
+/** Stone for the ground floor: two tones and the mortar between them. */
+const STONES: [Color, Color, Color][] = [
+  [C.concrete, C.mist, C.slate],
+  [hex('#d9cdb4'), hex('#b9a888'), hex('#8a7a60')],
+  [hex('#8d8f98'), hex('#6b7488'), C.dusk],
+];
 
 /** Height of the gable above the walls, in pixels. Wide lodges get a shallower pitch. */
 const pitch = (w: number): number => (w <= 12 ? 2 : 1);
 
 /** A gable roof with its ridge along y, overhanging the walls by one unit. */
-function gable(pb: PixelBuffer, m: MassView, z: number, roof: Color): number {
+function gable(pb: PixelBuffer, m: MassView, z: number, roof: Color, snow: boolean): number {
   const rise = pitch(m.w);
   const x0 = m.x - 1;
   const x1 = m.x + m.w + 1;
@@ -38,6 +60,8 @@ function gable(pb: PixelBuffer, m: MassView, z: number, roof: Color): number {
       rise,
       (cx, cy) => {
         const speck = hash3(cx, cy, 5) < 0.12;
+        // Snow lies on the upper part of the roof, thinning toward the eaves.
+        if (snow && hash3(cx, cy, 9) < 0.25 + k * 0.2) return cx < mid ? C.white : shade(C.white, 0.86);
         if (cx < mid) return speck ? litSpeck : lit;
         return speck ? dimSpeck : dim;
       },
@@ -52,7 +76,7 @@ function gable(pb: PixelBuffer, m: MassView, z: number, roof: Color): number {
 export const cabin: Archetype = {
   id: 'cabin',
   label: 'Mountain lodge',
-  walls: [hex('#b9783f'), hex('#c8935a'), hex('#a3653a'), hex('#bf9468'), hex('#94694a')],
+  palettes: PALETTES,
   cap: [4, 2],
   clearance: () => 38,
 
@@ -60,14 +84,18 @@ export const cabin: Archetype = {
     const light = face === 0 ? L.left : L.right;
     const wood = shade(m.wall, light);
     const woodLine = shade(m.wall, light * 0.78);
-    const stoneA = shade(C.concrete, light);
-    const stoneB = shade(C.mist, light);
-    const mortar = shade(C.slate, light + 0.1);
+    const t = m.traits;
+    const [a, b, joint] = STONES[t.pick(K.trim, STONES.length)];
+    const stoneA = shade(a, light);
+    const stoneB = shade(b, light);
+    const mortar = shade(joint, light + 0.1);
     const glass = shade(C.navy, face === 0 ? 1 : 0.8);
     const lit = shade(C.sand, face === 0 ? 1 : 0.9);
-    const shutter = shade(C.teal, light + 0.12);
-    const flower = shade(C.red, light + 0.1);
+    const shutter = shade(SHUTTERS[t.pick(K.window, SHUTTERS.length)], light + 0.12);
+    const flower = shade(FLOWERS[t.pick(K.accent, FLOWERS.length)], light + 0.1);
     const leaf = shade(C.green, light);
+    // Some lodges have shutters on every window, some none at all.
+    const shuttered = !t.chance(K.cornice, 0.25);
     const door = floor === 0 && face === 0 && m.door >= 0 ? m.door : -99;
 
     return (u, v) => {
@@ -87,7 +115,7 @@ export const cabin: Archetype = {
       }
       if (v === 0) return woodLine;
       if (v >= 2 && v <= 5) {
-        if (k === 0 || k === 5) return shutter;
+        if (k === 0 || k === 5) return shuttered ? shutter : wood;
         const id = floor * 64 + ((u / 6) | 0);
         const h = hash3(m.seed, id, face);
         const on = h > 0.85 ? hash3(m.seed + m.lightTick, id, face) < 0.5 : h < 0.2;
@@ -99,10 +127,12 @@ export const cabin: Archetype = {
   },
 
   roof(pb, m, z) {
-    const height = gable(pb, m, z, m.slot === 0 ? ROOF : shade(ROOF, 0.92));
+    const t = m.traits;
+    const color = ROOFS[t.pick(K.roofColor, ROOFS.length)];
+    const height = gable(pb, m, z, m.slot === 0 ? color : shade(color, 0.9), t.chance(K.snow, 0.2));
     if (m.slot !== 0) return;
-    // Stone chimney through the right-hand slope.
-    const cx = m.x + m.w - 3;
+    // Stone chimney through one of the slopes; which one varies.
+    const cx = t.chance(K.stack, 0.5) ? m.x + m.w - 3 : m.x + 1;
     const cy = m.y + 2;
     const top = Math.round(height * 0.7) + 6;
     pb.box(cx, cy, z, 2, 2, top, C.dusk, shade(C.mist, L.left), shade(C.mist, L.right + 0.1));
@@ -120,13 +150,7 @@ export const cabin: Archetype = {
   },
 
   props(pb, s) {
-    const b = s.bounds;
-    drawPine(pb, b.x0, b.y1 - 5);
-    drawPine(pb, b.x1 - 4, b.y1 - 5);
-    drawPine(pb, b.x1 - 4, b.y0 + 2);
-    drawPine(pb, b.x1 - 8, b.y0 + 1);
-    drawPine(pb, s.hut.x, s.hut.y + 3);
-    drawPine(pb, s.hut.x + 2, s.hut.y - 2);
+    drawSurroundings(pb, s, 0.85, drawPine);
     drawLogs(pb, s.pile.x, s.pile.y);
   },
 };

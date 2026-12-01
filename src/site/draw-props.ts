@@ -3,7 +3,9 @@
 
 import { type Color, type PixelBuffer, SKIP, shade } from '../engine/pixels';
 import { hash3 } from '../engine/hash';
+import type { Scene } from './archetype';
 import { C, L } from './palette';
+import { K } from './traits';
 
 const speck = (x: number, y: number, base: Color, hi: Color, k: number) => (u: number, v: number) =>
   hash3(u + x * 5, v + y * 3, k) < 0.18 ? hi : base;
@@ -125,5 +127,72 @@ export function drawSmoke(
       thin && ((u + v + i) & 1) === 0 ? SKIP : shade(color, light);
     const size = big ? 2 : 1;
     pb.box(x - drift, y, z + rise, size, size, big ? 3 : 2, puff(1), puff(0.94), puff(0.84));
+  }
+}
+
+/** A low shrub, 2 x 2 units. */
+export function drawBush(pb: PixelBuffer, x: number, y: number): void {
+  pb.box(x, y, 0, 2, 2, 3, speck(x, y, C.leaf, C.lime, 6), speck(x, y, C.green, C.leaf, 7), speck(x, y, C.teal, C.green, 8));
+}
+
+/** A street lamp: a thin post with a light that comes on while work is going on. */
+export function drawLamp(pb: PixelBuffer, x: number, y: number, lit: boolean): void {
+  for (let z = 0; z < 9; z++) pb.point(x, y, z, C.dusk);
+  pb.point(x, y, 9, lit ? C.sand : C.mist);
+  pb.point(x + 0.5, y, 9, lit ? C.sand : C.mist);
+}
+
+/** A parked car, 2 x 4 units, in the given body color. */
+export function drawCar(pb: PixelBuffer, x: number, y: number, body: Color): void {
+  const glass = shade(C.navy, 0.9);
+  pb.box(x, y, 1, 2, 4, 2, body, shade(body, L.left), shade(body, L.right));
+  pb.box(x, y + 1, 3, 2, 2, 2, shade(body, 1.1), glass, glass);
+  // Wheels peek out under the body.
+  pb.box(x, y, 0, 2, 1, 1, C.ink, C.ink, C.ink);
+  pb.box(x, y + 3, 0, 2, 1, 1, C.ink, C.ink, C.ink);
+}
+
+const CAR_COLORS = [C.red, C.sky, C.sand, C.white, C.teal, C.orange];
+
+/**
+ * Greenery and street furniture around the buildings, different for every
+ * project: which spots are planted, with what, and what else stands about.
+ *
+ * `density` is how green the kind of place is, from 0 to 1. `plant` draws one
+ * plant of the place's usual kind.
+ */
+export function drawSurroundings(
+  pb: PixelBuffer,
+  s: Scene,
+  density: number,
+  plant: (pb: PixelBuffer, x: number, y: number) => void,
+): void {
+  const b = s.bounds;
+  const t = s.traits;
+  // Spots that are always clear of the buildings, the hut, the pile and the crane.
+  const spots: [number, number][] = [
+    [b.x0, b.y1 - 5],
+    [b.x1 - 4, b.y1 - 5],
+    [b.x1 - 4, b.y0 + 2],
+    [b.x1 - 4, s.hut.y - 5],
+    [b.x1 - 4, s.hut.y + 8],
+    [8, b.y1 - 5],
+  ];
+  if (b.x1 - 9 > 17) spots.push([14, b.y1 - 5]);
+
+  let planted = 0;
+  spots.forEach(([x, y], i) => {
+    const roll = t.unit(K.trees, i);
+    // The two front corners are always planted, so no plot is ever bare.
+    if (i > 1 && roll > density) return;
+    planted++;
+    if (t.unit(K.trees, i + 20) < 0.25) drawBush(pb, x + 1, y + 1);
+    else plant(pb, x, y);
+  });
+
+  // A lamp by the front edge, and a car where the plot is wide enough to park one.
+  if (t.chance(K.extras, 0.6)) drawLamp(pb, b.x1 - 6, b.y1 - 3, s.active);
+  if (b.x1 - 11 > 18 && t.unit(K.extras, 1) < 0.5) {
+    drawCar(pb, b.x1 - 10, b.y1 - 7, CAR_COLORS[Math.floor(t.unit(K.extras, 2) * CAR_COLORS.length)]);
   }
 }

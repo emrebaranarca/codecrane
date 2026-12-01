@@ -1,5 +1,6 @@
 import type { Color, PixelBuffer } from '../engine/pixels';
 import type { Rect } from './draw-ground';
+import type { Traits } from './traits';
 
 /** Floor height in pixels. */
 export const FH = 8;
@@ -32,6 +33,8 @@ export interface MassView {
   time: number;
   /** True while the site is building or demolishing. */
   active: boolean;
+  /** The project's fingerprint. */
+  traits: Traits;
 }
 
 /** Everything around the buildings. */
@@ -45,14 +48,16 @@ export interface Scene {
   path: { x0: number; x1: number; y0: number } | null;
   time: number;
   active: boolean;
+  /** The project's fingerprint. */
+  traits: Traits;
 }
 
 /** A kind of building. The layout is shared; the look and the growth caps are not. */
 export interface Archetype {
   id: ArchetypeId;
   label: string;
-  /** Wall colors, one per slot. */
-  walls: readonly Color[];
+  /** Families of wall colors, one color per slot. A project's fingerprint picks the family. */
+  palettes: readonly (readonly Color[])[];
   /** Most floors for the main building and for a wing. Growth past the cap widens the footprint. */
   cap: readonly [number, number];
   /** Pixels the crane keeps above the tallest floor, to clear the roof. */

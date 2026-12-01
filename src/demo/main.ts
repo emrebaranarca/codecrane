@@ -1,7 +1,7 @@
 // Demo harness for the renderer. Fakes a project and an agent session so the
 // building can be judged before the real scanner exists.
 
-import { ARCHETYPES } from '../site/arch';
+import { strHash } from '../engine/hash';
 import type { ArchetypeId } from '../site/archetype';
 import type { ModuleMetrics, ProjectMetrics } from '../site/model';
 import { Site } from '../site/site';
@@ -64,6 +64,7 @@ function load(name: string): void {
   site = new Site();
   site.speed = currentSpeed();
   site.archetype = preset.type;
+  site.seed = strHash(name);
   press('#type', document.querySelector<HTMLElement>(`#type [data-type="${preset.type}"]`));
   project = { modules: preset.modules.map((m) => ({ ...m })), failingTests: 0 };
   push();
@@ -116,12 +117,12 @@ function deleteCode(): void {
 }
 
 function renderStats(): void {
-  const walls = ARCHETYPES[site.archetype].walls;
+  const walls = site.walls();
   const slots = new Map(site.floors().map((f, i) => [f.id, { i, floors: f.target }]));
   el('stats').innerHTML = project.modules
     .map((m) => {
       const slot = slots.get(m.name);
-      const color = slot === undefined ? '#566c86' : css(walls[slot.i]);
+      const color = slot === undefined ? '#566c86' : css(walls[slot.i % walls.length]);
       const floors = slot === undefined ? '+' : slot.floors;
       return `<tr><td class="swatch" style="--c:${color}">${m.name}</td><td>${m.files}</td><td>${m.loc}</td><td>${floors}</td></tr>`;
     })

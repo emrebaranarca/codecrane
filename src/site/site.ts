@@ -6,6 +6,7 @@ import { COUNTER_JIB, type CraneView, drawCrane } from './draw-crane';
 import { type Rect, SOIL } from './draw-ground';
 import { crackKey, drawMass } from './draw-mass';
 import { type ModuleMetrics, type ProjectMetrics, floorsFor, footprintFor } from './model';
+import { type Traits, choose, traitsFor } from './traits';
 
 /** The main building plus up to four wings. Further modules fold into the last wing. */
 const MAX_SLOTS = 5;
@@ -61,6 +62,17 @@ export class Site {
   /** True while a coding agent is at work, even if no floor is changing right now. */
   agentActive = false;
 
+  private traits: Traits = traitsFor(0);
+
+  /** The project's fingerprint. Two projects with different seeds get different-looking buildings. */
+  get seed(): number {
+    return this.traits.seed;
+  }
+
+  set seed(value: number) {
+    if (value !== this.traits.seed) this.traits = traitsFor(value);
+  }
+
   private arch: Archetype = ARCHETYPES.tower;
   private slots: Slot[] = [];
   private metrics: ProjectMetrics = { modules: [], failingTests: 0 };
@@ -109,6 +121,11 @@ export class Site {
     this.working = false;
     this.cycle = 0;
     this.craneTop = tallest * FH + this.arch.clearance(tallest);
+  }
+
+  /** The wall color of each slot, for this project and building type. */
+  walls(): number[] {
+    return choose(this.traits, this.arch.palettes);
   }
 
   /** True while any floor is going up or coming down. */
@@ -177,6 +194,7 @@ export class Site {
       path: lay.path,
       time: this.time,
       active: this.working || this.agentActive,
+      traits: this.traits,
     };
     const pads = masses.map((m) => ({
       x0: m.x - 1,
@@ -287,11 +305,14 @@ export class Site {
   private views(lay: Layout): MassView[] {
     const lightTick = Math.floor(this.time / 4);
     const blink = this.time % 1.2 < 0.6;
+    const walls = this.walls();
     return lay.dims.map((d) => ({
       ...d,
-      seed: this.slots[d.slot].seed,
+      // Mixed with the project's seed, so two projects' `src` folders do not light the same windows.
+      seed: this.slots[d.slot].seed ^ this.traits.seed,
       built: this.slots[d.slot].built,
-      wall: this.arch.walls[d.slot],
+      wall: walls[d.slot % walls.length],
+      traits: this.traits,
       cracks: this.cracks.get(d.slot) ?? null,
       lightTick,
       blink,

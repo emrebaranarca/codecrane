@@ -107,6 +107,20 @@ describe('the local service', () => {
     assert.equal(sb.loc, 2);
   });
 
+  test('each project has its own fingerprint, the same every time it is asked', async () => {
+    const sa = await state(a.url);
+    const sb = await state(b.url);
+    assert.ok(Number.isInteger(sa.seed) && sa.seed >= 0);
+    assert.notEqual(sa.seed, sb.seed);
+    assert.equal((await state(a.url)).seed, sa.seed);
+    const again = await startServer({ root: rootA, staticDir, port: PORT + 20 });
+    try {
+      assert.equal(again.state().seed, sa.seed, 'a second service for the same folder agrees');
+    } finally {
+      await again.close();
+    }
+  });
+
   test('serves the page at the root, and with a view in the query', async () => {
     for (const path of ['/', '/?view=window', '/live.html']) {
       const res = await fetch(a.url + path);
