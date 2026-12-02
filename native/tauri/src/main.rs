@@ -352,14 +352,20 @@ fn setup(app: &mut tauri::App, options: &Options) -> Result<(), Box<dyn std::err
     let self_test = options.self_test;
     thread::spawn(move || {
         // Opening a window produces a few moves of its own. Let them pass.
-        // On a slow machine the window manager can take a while to place it:
-        // until then the window reports a size of one pixel.
+        thread::sleep(Duration::from_millis(400));
+        // On Linux the window's frame is whatever the last event about it said, and the
+        // one for opening can be missed: the frame then stays at one pixel until the window
+        // moves, and changing its size would send it to the wrong place. So move it, and back.
         if let Some(window) = app.get_webview_window("main") {
-            for _ in 0..100 {
-                if frame(&window).is_ok_and(|f| same_spot((f.w, f.h), size)) {
+            let shell = app.state::<Shell>();
+            for _ in 0..20 {
+                if frame(&window).is_ok_and(|f| f.w > 1 && f.h > 1) {
                     break;
                 }
-                thread::sleep(Duration::from_millis(100));
+                let _ = place(&window, &shell, (pos.0 - 2, pos.1));
+                thread::sleep(Duration::from_millis(200));
+                let _ = place(&window, &shell, pos);
+                thread::sleep(Duration::from_millis(300));
             }
         }
         thread::sleep(Duration::from_millis(800));
