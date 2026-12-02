@@ -110,6 +110,14 @@ export const KINDS = {
     label: 'Giant robot',
     fits: 'something that acts on its own for someone: AI agents, assistants, chatbots, copilots',
   },
+  greenhouse: {
+    label: 'Botanical garden',
+    fits: 'something that is grown and cared for: starter templates, health and habit apps, food, nature and sustainability',
+  },
+  airship: {
+    label: 'Airship port',
+    fits: 'something that carries messages and dispatches: chat, email, notifications, newsletters, webhooks',
+  },
 } as const;
 
 export type ArchetypeName = keyof typeof KINDS;
@@ -463,6 +471,39 @@ export const CATALOG = {
     },
     eyes: { key: K.accent, options: names('cyan', 'amber', 'green', 'red', 'pink', 'white') },
     head: { key: K.roof, options: names('box', 'dome', 'visor', 'horned') },
+  },
+  greenhouse: {
+    palette: {
+      key: K.palette,
+      options: [
+        { name: 'white iron', fits: 'a classic Victorian conservatory or starter template' },
+        { name: 'verdigris', fits: 'nature, ecology, and sustainability projects' },
+        { name: 'forest green', fits: 'habit trackers, wellness, and steady daily growth' },
+        { name: 'red brick', fits: 'food, farming, recipes, and kitchen gardens' },
+        { name: 'pale stone', fits: 'documentation, curated collections, and reference guides' },
+        { name: 'sky blue', fits: 'clean air, water, weather, and outdoor apps' },
+        { name: 'charcoal', fits: 'urban farming, hydroponics, and controlled environments' },
+        { name: 'terracotta', fits: 'arid gardens, succulents, and resilient systems' },
+      ],
+    },
+    plants: { key: K.accent, options: names('palms', 'flowers', 'cactus', 'jungle', 'ferns', 'orchids') },
+    flowers: { key: K.trim, options: names('mixed', 'rose', 'sunflower', 'lavender', 'tulip', 'white') },
+  },
+  airship: {
+    palette: {
+      key: K.palette,
+      options: [
+        { name: 'art deco limestone', fits: 'a structured messaging hub: email, newsletters, scheduled dispatches' },
+        { name: 'imperial cream', fits: 'high-volume notifications and broadcast alerts' },
+        { name: 'transatlantic navy', fits: 'real-time chat, WebSockets, live channels' },
+        { name: 'terracotta post', fits: 'webhooks, event delivery, outbound queues' },
+        { name: 'zeppelin silver', fits: 'fast pub/sub brokers and lightweight relays' },
+        { name: 'verdigris copper', fits: 'long-lived connections, mail servers, SMTP and IMAP' },
+        { name: 'ochre terminal', fits: 'multi-channel routing and message gateways' },
+        { name: 'midnight beacon', fits: 'push notifications, background workers, status alerts' },
+      ],
+    },
+    airship: { key: K.accent, options: names('silver', 'crimson', 'navy', 'gold', 'emerald', 'ivory', 'copper') },
   },
 } as const satisfies Record<ArchetypeName, Record<string, Field>>;
 

@@ -761,6 +761,11 @@ kota terminaldekinden ayrı. Sohbet projeyi göremediği için yol farklı:
 
 Robot iki turda oldu; son küçük eksiği (gövdenin üstü açıktı) Claude kapattı.
 
+Botanik bahçesi (`greenhouse`) ve zeplin limanı (`airship`) tek turda kabul
+edildi. Claude'un düzelttikleri: serada yanlış yüze çizilen arka duvar, camda
+görünmeyen çatlaklar, çatının kavisi ve kelebeklerin yolu; zeplinde küçük
+binada resimden taşan uç ve havada kalan posta çuvalları.
+
 Sırada bekleyen fikirler, görev metinleriyle: `docs/ideas/`.
 
 ## Yayın provası

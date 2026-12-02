@@ -16,6 +16,8 @@ import { prefab } from './prefab';
 import { station } from './station';
 import { theater } from './theater';
 import { robot } from './robot';
+import { greenhouse } from './greenhouse';
+import { airship } from './airship';
 import { tower } from './tower';
 import { windmill } from './windmill';
 
@@ -39,4 +41,6 @@ export const ARCHETYPES: Record<ArchetypeId, Archetype> = {
   funfair,
   station,
   robot,
+  greenhouse,
+  airship,
 };

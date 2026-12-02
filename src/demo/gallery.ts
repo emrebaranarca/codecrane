@@ -181,6 +181,24 @@ const ROWS: { type: ArchetypeId; height: number; modules: ModuleMetrics[] }[] = 
       { name: 'memory', files: 7, loc: 850 },
     ],
   },
+  {
+    type: 'greenhouse',
+    height: 260,
+    modules: [
+      { name: 'conservatory', files: 14, loc: 2200 },
+      { name: 'nursery', files: 9, loc: 1100 },
+      { name: 'pondhouse', files: 7, loc: 800 },
+    ],
+  },
+  {
+    type: 'airship',
+    height: 260,
+    modules: [
+      { name: 'dispatch', files: 14, loc: 1850 },
+      { name: 'hangar', files: 9, loc: 920 },
+      { name: 'post', files: 7, loc: 640 },
+    ],
+  },
 ];
 
 const NAMES = [

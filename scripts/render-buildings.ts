@@ -44,6 +44,8 @@ const SHOWCASE: Record<ArchetypeName, Omit<Shot, 'kind'>> = {
   funfair: { seed: 3, folders: [1900, 900, 500], active: true, style: { palette: 'classic', wheel: 'star', coaster: 'blue' } },
   station: { seed: 15, folders: [1900, 800, 600, 400], active: true, style: { palette: 'red brick', train: 'steam', roof: 'glass' } },
   robot: { seed: 2, folders: [1900, 900, 500], active: true, style: { palette: 'retro', eyes: 'cyan', head: 'box' } },
+  greenhouse: { seed: 5, folders: [2400, 1100, 750, 500], active: true, style: { palette: 'forest green' } },
+  airship: { seed: 5, folders: [1900, 900, 500], active: true, style: { palette: 'art deco limestone' } },
 };
 
 const ICON: Shot = { kind: 'tower', seed: 4, folders: [420] };
