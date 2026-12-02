@@ -199,6 +199,15 @@ const ROWS: { type: ArchetypeId; height: number; modules: ModuleMetrics[] }[] = 
       { name: 'post', files: 7, loc: 640 },
     ],
   },
+  {
+    type: 'harbor',
+    height: 260,
+    modules: [
+      { name: 'registry', files: 18, loc: 2400 },
+      { name: 'scheduler', files: 14, loc: 1650 },
+      { name: 'transfer', files: 11, loc: 1200 },
+    ],
+  },
 ];
 
 const NAMES = [

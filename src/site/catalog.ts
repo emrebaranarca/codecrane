@@ -118,6 +118,10 @@ export const KINDS = {
     label: 'Airship port',
     fits: 'something that carries messages and dispatches: chat, email, notifications, newsletters, webhooks',
   },
+  harbor: {
+    label: 'Container port',
+    fits: 'something that packs, stores and moves cargo: containers, Docker and Kubernetes tooling, registries, uploads, file transfer',
+  },
 } as const;
 
 export type ArchetypeName = keyof typeof KINDS;
@@ -504,6 +508,23 @@ export const CATALOG = {
       ],
     },
     airship: { key: K.accent, options: names('silver', 'crimson', 'navy', 'gold', 'emerald', 'ivory', 'copper') },
+  },
+  harbor: {
+    palette: {
+      key: K.palette,
+      options: [
+        { name: 'ocean blue', fits: 'a container registry or platform with steady, high-volume traffic' },
+        { name: 'carmine red', fits: 'a fast file-transfer or upload pipeline' },
+        { name: 'evergreen', fits: 'container orchestration and cluster tooling' },
+        { name: 'sunset orange', fits: 'package distribution and build artifacts' },
+        { name: 'deep navy', fits: 'heavy object storage and backup archives' },
+        { name: 'harbor mix', fits: 'a multi-service hub carrying mixed workloads' },
+        { name: 'arctic white', fits: 'immutable images and cold artifact storage' },
+        { name: 'oxide rust', fits: 'low-level sync engines and raw data transport' },
+      ],
+    },
+    ship: { key: K.accent, options: names('red', 'black', 'blue', 'green', 'gray') },
+    gantry: { key: K.roofColor, options: names('red', 'blue', 'teal', 'orange', 'white') },
   },
 } as const satisfies Record<ArchetypeName, Record<string, Field>>;
 
