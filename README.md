@@ -12,10 +12,10 @@ coding agent write code.
 - Write code and a floor goes up, wall by wall, with a tower crane hauling the material.
 - Delete code and floors come down.
 - Break a test and a crack runs down the facade.
-- Each project gets the building that fits it: an office tower, a mountain lodge, a factory, a stack of prefab containers, a castle, a library, a data center, a lighthouse, a pagoda, a windmill, a dam, a bridge, a market hall, an observatory, a launch pad, a theater or a fun fair.
+- Each project gets the building that fits it: an office tower, a mountain lodge, a factory, a stack of prefab containers, a castle, a library, a data center, a lighthouse, a pagoda, a windmill, a dam, a bridge, a market hall, an observatory, a launch pad, a theater, a fun fair or a train station.
 - No two projects look alike. A project's own fingerprint picks its colors, windows, roof and surroundings, and it always gets the same building back.
 
-![One of each of the seventeen kinds of building](docs/buildings.png)
+![One of each of the eighteen kinds of building](docs/buildings.png)
 
 It stays with you for as long as the session runs, and picks up where it left off the next day.
 
@@ -116,6 +116,7 @@ has no hooks for, or from you.
 | `launchpad` | Something that ships: deployment, releases, CI and CD, packaging, a startup about to launch |
 | `theater` | Something that puts on a show: video, audio, streaming, animation, creative tools, social apps |
 | `funfair` | Something made for fun: toys, playgrounds, party apps, jokes, hackathon projects, things for children |
+| `station` | Something that moves things or people from place to place: transport, logistics, delivery, maps, travel, routing |
 
 It can also give the building character:
 
@@ -170,7 +171,7 @@ The floating window works beside any editor in the meantime: it sits on top of i
 | Number of files | Footprint |
 | Top-level folders | The main building and its wings |
 | Failing tests | Cracks in the facade |
-| The agent is working | Lights on in the crane cab; factory chimneys smoke, the data center's status lights race, the lighthouse and the windmill turn faster, the dam opens its gates, the bridge fills with traffic, the market opens more stalls, the observatory hunts across the sky, vapor pours off the rocket, the theater raises its curtain and shows a film, the fun fair's wheel turns and its roller coaster runs |
+| The agent is working | Lights on in the crane cab; factory chimneys smoke, the data center's status lights race, the lighthouse and the windmill turn faster, the dam opens its gates, the bridge fills with traffic, the market opens more stalls, the observatory hunts across the sky, vapor pours off the rocket, the theater raises its curtain and shows a film, the fun fair's wheel turns and its roller coaster runs, trains come and go at the station |
 | Code deleted | Floors taken down |
 
 Size and shape come from the code. The look comes from the project itself:
@@ -249,6 +250,7 @@ npm run test:vscode      # the editor extension, inside a real VS Code
 ```
 
 The renderer draws every pixel in code; there are no image assets.
+`docs/new-kind.md` says how to add a kind of building.
 `PLAN.md` records how the project was built and what is still open.
 
 ## License

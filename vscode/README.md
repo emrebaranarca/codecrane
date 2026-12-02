@@ -18,7 +18,7 @@ beside it. Drag the section to another side bar or the panel if you prefer.
   the terminal's shell integration, which most shells have and the old
   Windows Command Prompt does not.
 - **CodeCrane: Choose Building Type** in the Command Palette picks between
-  seventeen kinds of building, from an office tower to a castle, a dam or a
+  eighteen kinds of building, from an office tower to a castle, a dam or a
   launch pad.
 - **CodeCrane: Open Building in Browser** shows it in a browser tab.
 

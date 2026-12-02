@@ -733,6 +733,24 @@ alanları, parti uygulamaları, hackathon işleri, çocuklar için olanlar.
   tepede yavaşlar, inişte hızlanır; boşta önde bekler. Yüksekliği ve tepeleri
   parmak izinden gelir, kod miktarını göstermez.
 
+## Yeni türleri başka bir agent'a yaptırmak
+
+On sekizinci tür olan tren garını (`station`) Antigravity yazdı, Claude
+denetledi. Yöntem:
+
+1. Fikir ve uyduğu proje türü kısa bir göreve dönüşür. Sistemin anlatımı
+   `docs/new-kind.md` içindedir.
+2. Antigravity, uzak bağlantısı olmayan ayrı bir kopyada çalışır; yalnızca beş
+   dosyaya dokunabilir, commit ve push yapamaz.
+3. Claude testleri kendisi koşar, resme ve hareketin karelerine bakar, farkı
+   okur, sonra projeye ekler.
+
+İlk denemenin sonucu: düzeltme gerekmeden kabul edildi (12,5 dakika). Bedeli
+ağır: `agy usage` görevden önce haftalık kotanın %85'ini, sonra %13'ünü
+gösterdi (`gemini-4-hydrogen-high`). Kota 8 Aralık 2026'da yenileniyor.
+
+Sırada bekleyen fikirler, görev metinleriyle: `docs/ideas/`.
+
 ## Yayın provası
 
 Hiçbir şey yayınlanmadı; `"private": true` iki `package.json`'da da duruyor.

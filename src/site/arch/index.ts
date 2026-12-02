@@ -13,6 +13,7 @@ import { market } from './market';
 import { observatory } from './observatory';
 import { pagoda } from './pagoda';
 import { prefab } from './prefab';
+import { station } from './station';
 import { theater } from './theater';
 import { tower } from './tower';
 import { windmill } from './windmill';
@@ -35,4 +36,5 @@ export const ARCHETYPES: Record<ArchetypeId, Archetype> = {
   launchpad,
   theater,
   funfair,
+  station,
 };

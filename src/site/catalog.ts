@@ -102,6 +102,10 @@ export const KINDS = {
     label: 'Fun fair',
     fits: 'something made for fun: toys, playgrounds, party apps, jokes, hackathon projects, things for children',
   },
+  station: {
+    label: 'Train station',
+    fits: 'something that moves things or people from place to place: transport, logistics, delivery, maps, travel, routing',
+  },
 } as const;
 
 export type ArchetypeName = keyof typeof KINDS;
@@ -421,6 +425,23 @@ export const CATALOG = {
     },
     wheel: { key: K.roof, options: names('classic', 'star', 'rainbow') },
     coaster: { key: K.accent, options: names('red', 'blue', 'yellow', 'green', 'purple', 'white') },
+  },
+  station: {
+    palette: {
+      key: K.palette,
+      options: [
+        { name: 'red brick', fits: 'historic rail networks, heavy logistics, dependable freight' },
+        { name: 'sandstone', fits: 'grand passenger terminals, travel, booking, maps' },
+        { name: 'cream', fits: 'routing, navigation, passenger transit' },
+        { name: 'slate', fits: 'dispatchers, fleets, freight, industrial transport' },
+        { name: 'green iron', fits: 'regional transit, commuter lines, schedules' },
+        { name: 'terracotta', fits: 'tourism, coastal routes, delivery services' },
+        { name: 'white', fits: 'modern high-speed transit, parcel tracking, couriers' },
+        { name: 'navy', fits: 'night express, intermodal shipping, port logistics' },
+      ],
+    },
+    train: { key: K.accent, options: names('steam', 'red commuter', 'high-speed', 'freight') },
+    roof: { key: K.roofColor, options: names('slate', 'copper', 'glass', 'red', 'dark') },
   },
 } as const satisfies Record<ArchetypeName, Record<string, Field>>;
 
