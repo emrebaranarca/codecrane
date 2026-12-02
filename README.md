@@ -12,7 +12,7 @@ coding agent write code.
 - Write code and a floor goes up, wall by wall, with a tower crane hauling the material.
 - Delete code and floors come down.
 - Break a test and a crack runs down the facade.
-- Each project gets the building that fits it: an office tower, a mountain lodge, a factory, a stack of prefab containers, a castle, a library, a data center or a lighthouse.
+- Each project gets the building that fits it: an office tower, a mountain lodge, a factory, a stack of prefab containers, a castle, a library, a data center, a lighthouse, a pagoda, a windmill, a dam or a bridge.
 - No two projects look alike. A project's own fingerprint picks its colors, windows, roof and surroundings, and it always gets the same building back.
 
 It stays with you for as long as the session runs, and picks up where it left off the next day.
@@ -105,6 +105,10 @@ has no hooks for, or from you.
 | `library` | Code other people build on: a library, a package, an SDK, a framework |
 | `datacenter` | Data and machine learning: models, training, analytics, storage, infrastructure |
 | `lighthouse` | One tool that does one job: a command-line tool, a utility, a monitor, a bot |
+| `pagoda` | Knowledge, built up in layers: courses, exercises, notes, documentation, algorithms, research |
+| `windmill` | Something that keeps turning by itself: schedulers, cron jobs, automations, crawlers, sync |
+| `dam` | Something that holds back and lets through: databases, caches, message queues, rate limiters, proxies |
+| `bridge` | Something that joins two sides: integrations, adapters, gateways, bindings, protocols, converters |
 
 It can also give the building character:
 
@@ -159,7 +163,7 @@ The floating window works beside any editor in the meantime: it sits on top of i
 | Number of files | Footprint |
 | Top-level folders | The main building and its wings |
 | Failing tests | Cracks in the facade |
-| The agent is working | Lights on in the crane cab; factory chimneys smoke, the data center's status lights race, the lighthouse turns its beam faster |
+| The agent is working | Lights on in the crane cab; factory chimneys smoke, the data center's status lights race, the lighthouse and the windmill turn faster, the dam opens its gates, the bridge fills with traffic |
 | Code deleted | Floors taken down |
 
 Size and shape come from the code. The look comes from the project itself:
@@ -169,6 +173,10 @@ code still look different. There are thousands of combinations of wall
 colors, window shapes, roofs and surroundings for each kind of building, and
 millions for the tower. A castle gets its own stone, roofs, flags and moat; a
 lighthouse its own bands, lantern and rock in the sea.
+
+Two kinds are laid out in a row instead of as a main building with wings. On a
+bridge every folder is a tower. A dam is one wall: every folder is a section of
+it, and the whole wall is as high as the largest folder calls for.
 
 A folder that holds most of the code (think `src/`) is opened into its own
 subfolders, so a project does not collapse into one block. The five largest

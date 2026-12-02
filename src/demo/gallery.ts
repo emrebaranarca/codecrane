@@ -82,6 +82,41 @@ const ROWS: { type: ArchetypeId; height: number; modules: ModuleMetrics[] }[] = 
       { name: 'cmd', files: 3, loc: 300 },
     ],
   },
+  {
+    type: 'pagoda',
+    height: 300,
+    modules: [
+      { name: 'lessons', files: 12, loc: 2400 },
+      { name: 'exercises', files: 8, loc: 900 },
+      { name: 'notes', files: 4, loc: 400 },
+    ],
+  },
+  {
+    type: 'windmill',
+    height: 260,
+    modules: [
+      { name: 'jobs', files: 9, loc: 1500 },
+      { name: 'lib', files: 5, loc: 600 },
+    ],
+  },
+  {
+    type: 'dam',
+    height: 240,
+    modules: [
+      { name: 'storage', files: 14, loc: 1900 },
+      { name: 'index', files: 7, loc: 900 },
+      { name: 'wal', files: 4, loc: 500 },
+    ],
+  },
+  {
+    type: 'bridge',
+    height: 240,
+    modules: [
+      { name: 'gateway', files: 9, loc: 1300 },
+      { name: 'adapters', files: 12, loc: 1000 },
+      { name: 'client', files: 5, loc: 500 },
+    ],
+  },
 ];
 
 const NAMES = [

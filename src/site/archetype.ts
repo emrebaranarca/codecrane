@@ -52,6 +52,10 @@ export interface Scene {
   path: { x0: number; x1: number; y0: number } | null;
   /** The rectangle that holds every building on the plot. */
   built: Rect;
+  /** Every volume standing on the plot. */
+  masses: readonly MassView[];
+  /** Height in pixels the water behind a row of walls has risen to. */
+  level: number;
   time: number;
   active: boolean;
   /** The project's fingerprint. */
@@ -64,6 +68,12 @@ export interface Archetype {
   label: string;
   /** Families of wall colors, one color per slot. A project's fingerprint picks the family. */
   palettes: readonly (readonly Color[])[];
+  /**
+   * How the volumes are arranged. Without it, wings lean on the main building.
+   * 'wall' puts them side by side as one wall of one height. 'towers' stands
+   * them apart in a row, each in the middle of its own stretch.
+   */
+  row?: 'wall' | 'towers';
   /** Most floors for the main building and for a wing. Growth past the cap widens the footprint. */
   cap: readonly [number, number];
   /** Pixels the crane keeps above the tallest floor, to clear the roof. */
@@ -74,6 +84,8 @@ export interface Archetype {
    */
   inset?(m: Footing, floor: number): number;
   facade(m: MassView, floor: number, face: 0 | 1): FacePaint;
+  /** Whatever stands out from a finished floor: eaves, buttresses. z is the foot of the floor. */
+  trim?(pb: PixelBuffer, m: MassView, floor: number, z: number): void;
   roof(pb: PixelBuffer, m: MassView, z: number): void;
   ground(pb: PixelBuffer, s: Scene, pads: Rect[]): void;
   props(pb: PixelBuffer, s: Scene): void;

@@ -36,8 +36,9 @@ function wall(m: MassView, arch: Archetype, floor: number, face: 0 | 1, cols: nu
       if (v === FH - 1 || u % 6 === 0) return steel;
       return ((u + v) & 1) === 0 ? net : SKIP;
     }
-    if (cracks !== null && cracks.has(crackKey(face, u - half, base + v))) return C.ink;
-    return finished(u, v);
+    const color = finished(u, v);
+    if (color !== SKIP && cracks !== null && cracks.has(crackKey(face, u - half, base + v))) return C.ink;
+    return color;
   };
 }
 
@@ -68,6 +69,7 @@ export function drawMass(pb: PixelBuffer, m: MassView, arch: Archetype): void {
     if (f + 1 < full + (partial ? 1 : 0) && floorOf(m, arch, f + 1).w < v.w) {
       pb.top(v.x, v.x + v.w, v.y, v.y + v.d, (f + 1) * FH, shade(v.wall, 0.96));
     }
+    arch.trim?.(pb, v, f, f * FH);
   }
 
   const z = full * FH;

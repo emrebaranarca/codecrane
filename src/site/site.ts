@@ -45,7 +45,20 @@ interface Layout {
   pileY: number;
   hut: { x: number; y: number };
   path: Scene['path'];
+  /** Depth of the main building. */
+  td: number;
+  /** Where the crane's mast stands along x. */
+  mastX: number;
 }
+
+/** Slots from left to right where volumes stand in a row: the main one in the middle. */
+const ROW = [3, 1, 0, 2, 4];
+/** Depth of a wall, and of a tower with a road running through it. */
+const ROW_DEPTH = { wall: 6, towers: 10 };
+/** Width of a tower in a row. */
+const TOWER = 4;
+/** Longest a row may get, so that it still fills the corner window at full size. */
+const MAX_ROW = 72;
 
 const lerp = (a: number, b: number, t: number): number => a + (b - a) * t;
 const ease = (t: number): number => {
@@ -99,6 +112,7 @@ export class Site {
   private cracks = new Map<number, Set<number>>();
   private time = 0;
   private craneTop = 30;
+  private level = 0;
   private cycle = 0;
   private working = false;
   private pb: PixelBuffer | null = null;
@@ -143,6 +157,15 @@ export class Site {
     this.working = false;
     this.cycle = 0;
     this.craneTop = tallest * FH + this.arch.clearance(tallest);
+    this.level = this.holding();
+  }
+
+  /** How high the water behind a wall can stand: short of its lowest part. */
+  private holding(): number {
+    if (this.arch.row !== 'wall') return 0;
+    const dims = this.layout().dims;
+    if (dims.length === 0) return 0;
+    return Math.min(...dims.map((d) => this.slots[d.slot].built)) * FH * 0.8;
   }
 
   /** The wall color of each slot, for this project and building type. */
@@ -184,6 +207,7 @@ export class Site {
     }
     const want = tallest * FH + this.arch.clearance(tallest);
     this.craneTop += (want - this.craneTop) * Math.min(1, dt * 2.5 * this.speed);
+    this.level += (this.holding() - this.level) * Math.min(1, dt * 1.5 * this.speed);
   }
 
   render(): ImageData {
@@ -211,15 +235,17 @@ export class Site {
     const scene: Scene = {
       bounds: b,
       tw: lay.tw,
-      pile: { x: MAST_X - 1, y: lay.pileY },
+      pile: { x: lay.mastX - 1, y: lay.pileY },
       hut: lay.hut,
       path: lay.path,
       built: {
         x0: Math.min(0, ...masses.map((m) => m.x)),
         y0: Math.min(0, ...masses.map((m) => m.y)),
         x1: Math.max(lay.tw, ...masses.map((m) => m.x + m.w)),
-        y1: Math.max(lay.tw, ...masses.map((m) => m.y + m.d)),
+        y1: Math.max(lay.td, ...masses.map((m) => m.y + m.d)),
       },
+      masses,
+      level: Math.round(this.level),
       time: this.time,
       active: this.working || this.agentActive,
       traits: this.traits,
@@ -262,13 +288,16 @@ export class Site {
     const arch = this.arch;
     const sized = this.slots.map((_, i) => {
       const m = this.slotMetrics(i);
-      const want = floorsFor(m.loc);
+      // A tower in a row has to stand clear of the road it carries.
+      const want = m.loc > 0 && arch.row === 'towers' ? floorsFor(m.loc) + 2 : floorsFor(m.loc);
       const floors = Math.min(arch.cap[i === 0 ? 0 : 1], want);
       // Floors past the cap turn into a wider footprint.
       return { floors, grow: want - floors, files: m.files };
     });
     const has = (i: number): boolean =>
       i < this.slots.length && (this.slots[i].built > 1e-4 || sized[i].floors > 0);
+
+    if (arch.row !== undefined) return this.rowLayout(arch.row, sized, has);
 
     let tw = 9;
     if (sized.length > 0) {
@@ -325,8 +354,64 @@ export class Site {
       tw,
       pileY,
       path,
+      td: tw,
+      mastX: MAST_X,
       hut: { x: tw + side + 3, y: tw - 7 },
       bounds: { x0: -4, x1: tw + side + 9, y0: MAST_Y - COUNTER_JIB - 1, y1: pileY + 7 },
+    };
+  }
+
+  /** The layout of a kind whose volumes stand in a row along x, all of them in plain view. */
+  private rowLayout(
+    row: 'wall' | 'towers',
+    sized: { floors: number; grow: number; files: number }[],
+    has: (i: number) => boolean,
+  ): Layout {
+    const depth = ROW_DEPTH[row];
+    // Files, and floors past the cap, make a stretch longer.
+    const others = [1, 2, 3, 4].filter(has).length;
+    const stretch = (i: number): number => {
+      if (!has(i)) return 0;
+      const want = footprintFor(sized[i].files) + 3 * Math.floor(sized[i].grow / 3);
+      // A road needs room between its towers to be seen.
+      const extra = row === 'towers' ? 4 : 0;
+      if (i === 0) return Math.min(24, want + 3 + extra);
+      return Math.min(Math.floor((MAX_ROW - 24) / others), 18, want + extra);
+    };
+    // One wall has one height: that of its tallest part.
+    const crest = Math.max(0, ...sized.map((s) => s.floors));
+    const targets = sized.map((s) => (row === 'wall' && s.floors > 0 ? crest : s.floors));
+
+    const tw = Math.max(9, stretch(0));
+    let left = 0;
+    for (const i of [1, 3]) left -= stretch(i);
+    const dims: Dim[] = [];
+    let x = left;
+    let right = tw;
+    for (const i of ROW) {
+      if (i === 0) x = 0;
+      const span = stretch(i);
+      if (span > 0) {
+        const at = row === 'wall' ? x : x + ((span - TOWER) >> 1);
+        dims.push({ slot: i, x: at, y: 0, w: row === 'wall' ? span : TOWER, d: depth, target: targets[i], door: -1 });
+      }
+      x += i === 0 ? tw : span;
+      right = Math.max(right, x);
+    }
+    // Drawing and the crane take the main volume first.
+    dims.sort((a, b) => a.slot - b.slot);
+
+    const pileY = depth + 7;
+    return {
+      dims,
+      targets,
+      tw,
+      pileY,
+      path: null,
+      td: depth,
+      mastX: row === 'wall' ? MAST_X : ((tw - TOWER) >> 1) + 1,
+      hut: { x: right + 3, y: depth + 4 },
+      bounds: { x0: left - 7, x1: right + 8, y0: MAST_Y - COUNTER_JIB - 1, y1: pileY + 7 },
     };
   }
 
@@ -356,7 +441,7 @@ export class Site {
     const pickZ = 4;
 
     // Drop on whichever volume is under the jib and still changing, else the main building.
-    const under = masses.filter((m) => m.x <= MAST_X + 1 && MAST_X + 1 < m.x + m.w);
+    const under = masses.filter((m) => m.x <= lay.mastX + 1 && lay.mastX + 1 < m.x + m.w);
     const active = under.find((m) => Math.abs(m.built - m.target) > 1e-4) ?? under[0];
     const dropY = active ? active.y + (active.d >> 1) - 1 : pickY;
     const dropZ = active ? Math.ceil(active.built) * FH : pickZ;
@@ -384,7 +469,7 @@ export class Site {
       }
     }
     return {
-      mx: MAST_X,
+      mx: lay.mastX,
       my: MAST_Y,
       top,
       jibEnd: lay.pileY + 4,
@@ -405,7 +490,8 @@ export class Site {
     for (let n = 0; n < count; n++) {
       const d = standing[n % standing.length];
       const seed = this.slots[d.slot].seed;
-      const face = hash3(seed, n, 11) < 0.5 ? 0 : 1;
+      // A tower in a row is open on its right face, where the road runs through.
+      const face = this.arch.row === 'towers' || hash3(seed, n, 11) < 0.5 ? 0 : 1;
       // Where floors step in, a crack keeps to the width of the narrowest one.
       let inset = 0;
       for (let f = 0; f < d.target; f++) inset = Math.max(inset, insetAt(this.arch, d, f));

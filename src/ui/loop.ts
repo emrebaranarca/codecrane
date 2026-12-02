@@ -2,8 +2,9 @@
 
 import type { Site } from '../site/site';
 
-/** Redraw interval in milliseconds: while building, and while nothing is happening. */
+/** Redraw interval in milliseconds: while building, while an agent is at work, and while nothing is happening. */
 const FRAME_BUSY = 70;
+const FRAME_ACTIVE = 110;
 const FRAME_IDLE = 400;
 
 /** Draw a frame into a canvas, scaled by whole pixels to fit its parent's content box. */
@@ -49,7 +50,7 @@ export function startLoop(opts: LoopOptions): void {
     opts.onTick?.(now);
     const site = opts.site();
     site.update(dt);
-    const interval = site.busy ? FRAME_BUSY : FRAME_IDLE;
+    const interval = site.busy ? FRAME_BUSY : site.agentActive ? FRAME_ACTIVE : FRAME_IDLE;
     if (!document.hidden && now - lastDraw >= interval) {
       lastDraw = now;
       opts.onFrame(site.render(), site);

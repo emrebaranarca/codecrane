@@ -58,8 +58,9 @@ Paket ve komut adı: `codecrane` (`npx codecrane`).
 - [ ] **6. Diğer araçlar.** Codex, Antigravity, yerel model kullanan araçlar
       ve IDE kullanıcıları. Ayrıntısı aşağıda, "6. aşama planı" başlığında.
 - [ ] **7. Sonrası.** Terminal görünümü, yeni bina türleri. İlk tur (kale,
-      kütüphane, veri merkezi, deniz feneri) yapıldı; ayrıntısı "Yeni bina
-      türleri" başlığında.
+      kütüphane, veri merkezi, deniz feneri) ve ikinci tur (pagoda, yel
+      değirmeni, baraj, köprü) yapıldı; ayrıntısı "Yeni bina türleri"
+      başlıklarında.
 
 ## 1. aşamada yapılanlar
 
@@ -72,7 +73,8 @@ Paket ve komut adı: `codecrane` (`npx codecrane`).
   3). Sınırı aşan büyüme taban alanını genişletir.
 - Fabrikanın bacaları ve çatı camları agent çalışırken yanar. Dağ evinin
   bacası hep tüter.
-- Boştayken saniyede 2-3 kare, inşaat sırasında 14 kare çizilir. Sayfa
+- Boştayken saniyede 2-3 kare, agent çalışırken 9, inşaat sırasında 14 kare
+  çizilir. Sayfa
   gizliyken hiç çizilmez.
 - Demo sayfası: agent, test ve hız düğmeleri, tür seçici, dört başlangıç
   projesi, otomatik oturum ve köşe penceresi önizlemesi.
@@ -636,8 +638,47 @@ Sınırlar:
   benzer.
 - Yeni türler gerçek bir agent oturumunda seçtirilmedi; skill ve not
   metinleri testle doğrulandı.
-- İkinci tur (baraj, köprü, yel değirmeni, pagoda) yapılmadı. Baraj ve köprü
-  yeni bir yerleşim ister.
+
+## Yeni bina türleri: ikinci tur
+
+Dört tür daha eklendi; toplam on iki tür var.
+
+| Tür | Kimin için | Görünüş |
+|---|---|---|
+| Pagoda (`pagoda`) | Katman katman biriken bilgi: kurs, alıştırma, not, belge, algoritma, araştırma | Yukarı doğru daralan katlar, her katta kalkık uçlu saçak, altın alem, fenerler, tırmıklanmış kum bahçesi, çiçekli ya da sonbahar ağaçları |
+| Yel değirmeni (`windmill`) | Kendi kendine dönen işler: zamanlayıcı, cron, otomasyon, tarayıcı, senkronizasyon | İncelen gövde, dönen dört kanat (agent çalışırken hızlanır), ambarlar, çiçek tarlaları |
+| Baraj (`dam`) | Tutan ve bırakan şeyler: veritabanı, önbellek, kuyruk, hız sınırlayıcı, vekil sunucu | Vadiyi kapatan tek duvar, payandalar, arkasında göl, kapaklar (agent çalışırken hepsi açılır), nehir |
+| Köprü (`bridge`) | İki yakayı bağlayan şeyler: entegrasyon, uyarlayıcı, ağ geçidi, protokol, dönüştürücü | Nehirde kuleler, içlerinden geçen yol, asma ya da gergin eğik kablolar, trafik (agent çalışırken artar) |
+
+Nasıl yapıldı:
+
+- **Yan yana yerleşim** (`Archetype.row`): baraj ve köprüde klasörler ana
+  binaya yaslanmaz, x ekseninde sıralanır; ana klasör ortadadır.
+  - Köprüde her klasör bir kule, dosya sayısı kulenin payına düşen açıklık.
+    Yol, kule yükseldikçe iki yana uzanarak kurulur; kablolar kule bitince
+    takılır.
+  - Barajda her klasör duvarın bir bölümü. Duvarın tek boyu var: en büyük
+    klasörün istediği yükseklik. Küçük klasör duvarı kısaltmaz, yalnızca dar
+    bir bölüm olur.
+- **Göl seviyesi** duvarın en alçak yerine göre yükselir ve alçalır. Yeni bir
+  klasör eklenince göl boşalır, bölüm yükseldikçe yeniden dolar.
+- **Kat süsü** (`Archetype.trim`): biten her kattan dışarı taşan parçalar
+  (pagodanın saçakları, barajın payandaları).
+- Kat sınırları: pagoda 9 (ek binalar 2), yel değirmeni 7 (1), baraj 8,
+  köprü 9.
+
+Doğrulama: tarayıcıda on iki türün hepsi, yedi proje biçimi (boş projeden 154
+bin satıra), inşaat, söküm, çatlak ve adıyla seçilebilen her seçenek. Hata yok,
+tuvalin kenarına taşan piksel yok. Galeride gözle de bakıldı.
+
+Sınırlar:
+
+- Tek katlı yel değirmeninin kanatları küçücüktür; üç kattan sonra yerini bulur.
+- Köprüde çatlaklar yalnızca kulelerin sol yüzünde görünür; sağ yüz açıktır.
+- Baraj ve köprünün eni sınırlı (72 birim): daha genişi, Retina ekranda orta
+  boy köşe penceresine sığmayıp yarı boya iniyordu. Küçük pencerede yine yarı
+  boy çizilirler; büyük diğer binalar da öyle.
+- Bu türler de gerçek bir agent oturumunda seçtirilmedi.
 
 ## Bilinen sınırlar
 

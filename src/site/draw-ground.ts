@@ -20,9 +20,19 @@ export interface GroundTheme {
   yard(x: number, y: number, h: number): Color;
   /** The walkway from the front door. Packed dirt unless a theme says otherwise. */
   walk?(x: number, y: number, h: number): Color;
-  /** The cut edge of the plot, for a given light. Soil under a strip of grass unless a theme says otherwise. */
-  side?(light: number): Paint;
+  /**
+   * The cut edge of the plot, for a given light: face 0 runs along x, face 1
+   * along y from the front corner. Soil under grass unless a theme says otherwise.
+   */
+  side?(light: number, face: 0 | 1): Paint;
 }
+
+/** Soil with stones in it, under a strip of grass. */
+export const soilSide = (light: number) => (u: number, v: number): Color => {
+  if (v === SOIL - 1) return shade(C.green, light - 0.1);
+  if (v < 2) return shade(C.soilDark, light);
+  return shade(hash3(u, v, 3) > 0.93 ? C.soilDark : C.soil, light);
+};
 
 /** A grass rim, shared by every theme. */
 export const grass = (_x: number, _y: number, h: number): Color =>
@@ -52,13 +62,7 @@ export function drawGround(
     return rim ? theme.border(x, y, h) : theme.yard(x, y, h);
   });
 
-  const side = (light: number) => (u: number, v: number) => {
-    if (v === SOIL - 1) return shade(C.green, light - 0.1);
-    const stone = hash3(u, v, 3) > 0.93;
-    if (v >= 2) return shade(stone ? C.soilDark : C.soil, light);
-    return shade(C.soilDark, light);
-  };
-  const edge = theme.side ?? side;
-  pb.left(b.x0, b.x1, b.y1, -SOIL, 0, edge(L.left + 0.08));
-  pb.right(b.x1, b.y0, b.y1, -SOIL, 0, edge(L.right + 0.08));
+  const edge = theme.side ?? soilSide;
+  pb.left(b.x0, b.x1, b.y1, -SOIL, 0, edge(L.left + 0.08, 0));
+  pb.right(b.x1, b.y0, b.y1, -SOIL, 0, edge(L.right + 0.08, 1));
 }

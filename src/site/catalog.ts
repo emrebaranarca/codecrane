@@ -66,6 +66,22 @@ export const KINDS = {
     label: 'Lighthouse',
     fits: 'one tool that does one job: a command-line tool, a utility, a monitor, a bot',
   },
+  pagoda: {
+    label: 'Pagoda',
+    fits: 'knowledge, built up in layers: courses, exercises, notes, documentation, algorithms, research',
+  },
+  windmill: {
+    label: 'Windmill',
+    fits: 'something that keeps turning by itself: schedulers, cron jobs, automations, crawlers, sync',
+  },
+  dam: {
+    label: 'Dam',
+    fits: 'something that holds back and lets through: databases, caches, message queues, rate limiters, proxies',
+  },
+  bridge: {
+    label: 'Bridge',
+    fits: 'something that joins two sides: integrations, adapters, gateways, bindings, protocols, converters',
+  },
 } as const;
 
 export type ArchetypeName = keyof typeof KINDS;
@@ -237,6 +253,72 @@ export const CATALOG = {
       ],
     },
     roof: { key: K.roofColor, options: names('red', 'black', 'green', 'blue', 'copper') },
+  },
+  pagoda: {
+    palette: {
+      key: K.palette,
+      options: [
+        { name: 'vermilion', fits: 'a classic: a course or a guide many people follow' },
+        { name: 'dark timber', fits: 'deep, serious material: theory, papers, research' },
+        { name: 'natural wood', fits: 'personal notes, a knowledge garden' },
+        { name: 'white and black', fits: 'algorithms, puzzles, clean and exact code' },
+        { name: 'jade', fits: 'languages and translation' },
+        { name: 'indigo', fits: 'mathematics, physics, simulation' },
+        { name: 'plum', fits: 'creative coding, music, art' },
+        { name: 'golden', fits: 'a celebrated reference, a showcase' },
+      ],
+    },
+    roof: { key: K.roofColor, options: names('slate', 'green', 'blue', 'brown', 'black', 'gold') },
+    trees: { key: K.snow, options: names('blossom', 'green', 'autumn') },
+  },
+  windmill: {
+    palette: {
+      key: K.palette,
+      options: [
+        { name: 'whitewash', fits: 'a simple, dependable scheduler' },
+        { name: 'red brick', fits: 'long-running jobs that have worked for years' },
+        { name: 'dark timber', fits: 'crawlers, scrapers, anything that gathers' },
+        { name: 'green timber', fits: 'home automation, energy, the outdoors' },
+        { name: 'field stone', fits: 'backups, maintenance, housekeeping' },
+        { name: 'sky blue', fits: 'sync and cloud jobs' },
+        { name: 'yellow', fits: 'notifications, reminders, newsletters' },
+        { name: 'rust', fits: 'workflow engines, heavy automation' },
+      ],
+    },
+    sails: { key: K.accent, options: names('white', 'red', 'blue', 'cream', 'green', 'striped') },
+    roof: { key: K.roofColor, options: names('brown', 'black', 'red', 'green', 'copper') },
+  },
+  dam: {
+    palette: {
+      key: K.palette,
+      options: [
+        { name: 'concrete', fits: 'a general database or storage layer' },
+        { name: 'pale concrete', fits: 'a cache: light, fast, close at hand' },
+        { name: 'dark concrete', fits: 'a storage engine, low-level and fast' },
+        { name: 'granite', fits: 'durability first: ledgers, logs, archives' },
+        { name: 'sandstone', fits: 'data lakes and warehouses' },
+        { name: 'red rock', fits: 'rate limiting, load shedding, protection' },
+        { name: 'green stone', fits: 'message queues, events, streams' },
+        { name: 'blue gray', fits: 'proxies, load balancers, networking' },
+      ],
+    },
+    gates: { key: K.accent, options: names('red', 'yellow', 'blue', 'green', 'white', 'orange') },
+  },
+  bridge: {
+    palette: {
+      key: K.palette,
+      options: [
+        { name: 'international orange', fits: 'a bold, central integration everything crosses' },
+        { name: 'steel gray', fits: 'a protocol or a driver: plain and strong' },
+        { name: 'white', fits: 'a modern API gateway' },
+        { name: 'sea green', fits: 'language bindings and wrappers' },
+        { name: 'stone', fits: 'compatibility layers, support for older systems' },
+        { name: 'navy', fits: 'payments, banking, business integrations' },
+        { name: 'brick', fits: 'migrations: from an old system to a new one' },
+        { name: 'black', fits: 'networking, tunnels, remote access' },
+      ],
+    },
+    cables: { key: K.accent, options: names('matching', 'white', 'steel', 'red', 'gold') },
   },
 } as const satisfies Record<ArchetypeName, Record<string, Field>>;
 
