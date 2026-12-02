@@ -72,7 +72,7 @@ export const KINDS = {
   },
   windmill: {
     label: 'Windmill',
-    fits: 'something that keeps turning by itself: schedulers, cron jobs, automations, crawlers, sync',
+    fits: 'something that keeps turning by itself: automations, crawlers, watchers, sync',
   },
   dam: {
     label: 'Dam',
@@ -96,7 +96,7 @@ export const KINDS = {
   },
   theater: {
     label: 'Theater',
-    fits: 'something that puts on a show: video, audio, streaming, animation, creative tools, social apps',
+    fits: 'something that puts on a show: video, streaming, animation, creative tools, presentations',
   },
   funfair: {
     label: 'Fun fair',
@@ -125,6 +125,26 @@ export const KINDS = {
   volcano: {
     label: 'Volcano lab',
     fits: 'something that runs hot: GPU and shader code, simulations, physics, high-performance and real-time computing',
+  },
+  clocktower: {
+    label: 'Clock tower',
+    fits: 'something that runs on time: schedulers, cron jobs, calendars, time trackers, reminders, workflows',
+  },
+  mine: {
+    label: 'Crystal mine',
+    fits: 'something that digs for value in a heap: scrapers, data mining, extraction pipelines, parsers, log analysis',
+  },
+  treehouse: {
+    label: 'Treehouse village',
+    fits: 'something people live in together: communities, forums, social apps, open source clubs, family apps',
+  },
+  pyramid: {
+    label: 'Ancient dig',
+    fits: 'something old that is being uncovered or renewed: legacy code, migrations, refactoring, archives, history, emulators',
+  },
+  jukebox: {
+    label: 'Giant jukebox',
+    fits: 'something whose main job is making or playing sound: audio players, music, podcasts, speech, synthesizers',
   },
 } as const;
 
@@ -546,6 +566,91 @@ export const CATALOG = {
     },
     lava: { key: K.accent, options: names('orange', 'blue', 'green', 'violet', 'gold') },
     island: { key: K.hut, options: names('tropical', 'dark rock', 'atoll', 'ash field') },
+  },
+  clocktower: {
+    palette: {
+      key: K.palette,
+      options: [
+        { name: 'limestone', fits: 'shared calendars and appointment booking' },
+        { name: 'brick', fits: 'cron jobs and recurring maintenance' },
+        { name: 'sage', fits: 'personal reminders and routines' },
+        { name: 'slate', fits: 'job schedulers and workflow engines' },
+        { name: 'rose', fits: 'anniversaries and event countdowns' },
+        { name: 'ochre', fits: 'timesheets and project time tracking' },
+        { name: 'granite', fits: 'shift planning and duty rosters' },
+        { name: 'ivory', fits: 'meeting planners and timetable tools' },
+      ],
+    },
+    dial: { key: K.accent, options: names('porcelain', 'midnight', 'jade', 'burgundy', 'honey') },
+    top: { key: K.roof, options: names('spire', 'dome', 'open belfry', 'stepped') },
+  },
+  mine: {
+    palette: {
+      key: K.palette,
+      options: [
+        { name: 'granite', fits: 'general-purpose extraction pipelines' },
+        { name: 'shale', fits: 'layered logs and event streams' },
+        { name: 'sandstone', fits: 'scrapers for public archives and catalogs' },
+        { name: 'copper rock', fits: 'mining patterns and relationships from data' },
+        { name: 'chalk', fits: 'document parsing and text extraction' },
+        { name: 'ironstone', fits: 'high-volume batch extraction and normalization' },
+        { name: 'greenstone', fits: 'extracting records from environmental datasets' },
+        { name: 'gneiss', fits: 'ETL across heterogeneous sources' },
+      ],
+    },
+    crystal: { key: K.accent, options: names('cyan', 'amethyst', 'emerald', 'amber', 'rose', 'sapphire') },
+    headframe: { key: K.roofColor, options: names('timber', 'steel', 'red') },
+  },
+  treehouse: {
+    palette: {
+      key: K.palette,
+      options: [
+        { name: 'oak', fits: 'a neighborhood forum or community hub' },
+        { name: 'cedar', fits: 'an open source club or contributor community' },
+        { name: 'birch', fits: 'a shared space for families and relatives' },
+        { name: 'redwood', fits: 'a social app for a large community' },
+        { name: 'walnut', fits: 'a small private group or hobby club' },
+        { name: 'chestnut', fits: 'a cooperative game for children' },
+        { name: 'willow', fits: 'a peer support or mutual aid community' },
+        { name: 'ironwood', fits: 'a long-running volunteer community' },
+      ],
+    },
+    leaves: { key: K.accent, options: names('summer', 'autumn', 'blossom', 'spruce', 'golden', 'moonlit') },
+    lights: { key: K.trim, options: names('amber', 'mint', 'rose', 'ice') },
+  },
+  pyramid: {
+    palette: {
+      key: K.palette,
+      options: [
+        { name: 'sandstone', fits: 'uncovering a legacy codebase' },
+        { name: 'ochre', fits: 'renewing old interfaces' },
+        { name: 'terracotta', fits: 'reviving historical software' },
+        { name: 'limestone', fits: 'cataloging historical records' },
+        { name: 'rose stone', fits: 'untangling accumulated code' },
+        { name: 'mossy stone', fits: 'incremental modernization' },
+        { name: 'slate', fits: 'preserving old platforms through emulation' },
+        { name: 'travertine', fits: 'restoring access to old data' },
+      ],
+    },
+    glyphs: { key: K.accent, options: names('amber', 'cyan', 'jade', 'violet', 'rose') },
+    land: { key: K.hut, options: names('desert', 'jungle', 'snow', 'savanna') },
+  },
+  jukebox: {
+    palette: {
+      key: K.palette,
+      options: [
+        { name: 'cherry', fits: 'record players and music libraries' },
+        { name: 'seafoam', fits: 'ambient audio and soundscapes' },
+        { name: 'butterscotch', fits: 'podcasts and spoken stories' },
+        { name: 'bubblegum', fits: 'playful music makers and beat pads' },
+        { name: 'cobalt', fits: 'synthesizers and sequencing tools' },
+        { name: 'plum', fits: 'sound design and experimental instruments' },
+        { name: 'ivory', fits: 'piano and notation tools' },
+        { name: 'walnut', fits: 'acoustic instruments and recording tools' },
+      ],
+    },
+    tubes: { key: K.accent, options: names('strawberry', 'ice blue', 'amber', 'mint', 'ultraviolet') },
+    record: { key: K.glass, options: names('tomato', 'lemon', 'turquoise', 'lavender', 'cream') },
   },
 } as const satisfies Record<ArchetypeName, Record<string, Field>>;
 

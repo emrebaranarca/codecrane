@@ -779,6 +779,14 @@ binada resimden taşan uç ve havada kalan posta çuvalları; limanda boş proje
 Volkan (`volcano`) iki turda oldu: ilki kare basamaklıydı, ölçülü düzeltme
 listesinden sonra yuvarlak bir koni geldi. Claude'un beş fikri böylece bitti.
 
+İkinci beşliyi (`clocktower`, `mine`, `treehouse`, `pyramid`, `jukebox`) Codex
+yazdı (`codex exec`, her tür projenin ayrı bir kopyasında, kılavuz ve görev
+metniyle). Projeyi görüp resmini kendisi çizebildiği için sonuç iyi, kullanıcıya
+iş düşmüyor. `pyramid` tek turda, ötekiler Claude'un resimle gönderdiği ölçülü
+bir düzeltme listesinden sonra kabul edildi. Bedeli tür başına haftalık kotanın
+yaklaşık %1'i. Dikkat: Codex bir kez ortak çizim betiğine kendi türüne özel bir
+istisna koydu; farkı okumak şart.
+
 Yeni fikirlerin görev metinleri `docs/ideas/` altına yazılır, türü eklenince
 silinir.
 

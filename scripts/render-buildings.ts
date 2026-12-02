@@ -48,6 +48,11 @@ const SHOWCASE: Record<ArchetypeName, Omit<Shot, 'kind'>> = {
   airship: { seed: 5, folders: [1900, 900, 500], active: true, style: { palette: 'art deco limestone' } },
   harbor: { seed: 5, folders: [1900, 900, 500], active: true, style: { palette: 'harbor mix' } },
   volcano: { seed: 5, folders: [1900, 900, 500], active: true, style: { palette: 'basalt' } },
+  clocktower: { seed: 12, folders: [3400, 640, 430, 280], active: true, style: { palette: 'limestone', dial: 'porcelain', top: 'open belfry' } },
+  mine: { seed: 5, folders: [2450, 1100, 760, 520], active: true, style: { palette: 'granite', crystal: 'cyan', headframe: 'timber' } },
+  treehouse: { seed: 5, folders: [1800, 900, 500, 320], active: true, style: { palette: 'oak', leaves: 'summer', lights: 'amber' } },
+  pyramid: { seed: 12, folders: [2700, 1500, 900, 600], active: true, style: { palette: 'sandstone', glyphs: 'cyan', land: 'desert' } },
+  jukebox: { seed: 5, folders: [2400, 1100, 600, 400], active: true, style: { palette: 'cherry', tubes: 'ice blue', record: 'tomato' } },
 };
 
 const ICON: Shot = { kind: 'tower', seed: 4, folders: [420] };
@@ -61,7 +66,7 @@ const STUDY: Omit<Shot, 'kind'>[] = [
   { seed: 4, folders: MANY, active: true },
   { seed: 5, folders: [120] },
   { seed: 6, folders: SOME, failing: 3 },
-  { seed: 7, folders: SOME, active: true, after: 14 },
+  { seed: 7, folders: SOME, active: true, after: 7 },
   { seed: 8, folders: [90_000, 30_000, 20_000] },
 ];
 

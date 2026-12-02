@@ -217,6 +217,56 @@ const ROWS: { type: ArchetypeId; height: number; modules: ModuleMetrics[] }[] = 
       { name: 'mesh', files: 7, loc: 800 },
     ],
   },
+  {
+    type: 'clocktower',
+    height: 300,
+    modules: [
+      { name: 'scheduler', files: 24, loc: 3400 },
+      { name: 'jobs', files: 8, loc: 640 },
+      { name: 'calendar', files: 6, loc: 430 },
+      { name: 'reminders', files: 4, loc: 280 },
+    ],
+  },
+  {
+    type: 'mine',
+    height: 260,
+    modules: [
+      { name: 'extract', files: 18, loc: 2450 },
+      { name: 'parse', files: 10, loc: 1100 },
+      { name: 'transform', files: 8, loc: 760 },
+      { name: 'load', files: 6, loc: 520 },
+    ],
+  },
+  {
+    type: 'treehouse',
+    height: 280,
+    modules: [
+      { name: 'village', files: 15, loc: 1800 },
+      { name: 'forum', files: 8, loc: 900 },
+      { name: 'garden', files: 5, loc: 500 },
+      { name: 'workshop', files: 4, loc: 320 },
+    ],
+  },
+  {
+    type: 'pyramid',
+    height: 260,
+    modules: [
+      { name: 'legacy', files: 20, loc: 2700 },
+      { name: 'migrations', files: 11, loc: 1500 },
+      { name: 'archive', files: 8, loc: 900 },
+      { name: 'emulator', files: 6, loc: 600 },
+    ],
+  },
+  {
+    type: 'jukebox',
+    height: 260,
+    modules: [
+      { name: 'player', files: 16, loc: 2400 },
+      { name: 'speakers', files: 9, loc: 1100 },
+      { name: 'keys', files: 6, loc: 600 },
+      { name: 'beats', files: 5, loc: 400 },
+    ],
+  },
 ];
 
 const NAMES = [
