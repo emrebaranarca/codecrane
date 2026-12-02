@@ -12,8 +12,10 @@ coding agent write code.
 - Write code and a floor goes up, wall by wall, with a tower crane hauling the material.
 - Delete code and floors come down.
 - Break a test and a crack runs down the facade.
-- Each project gets the building that fits it: an office tower, a mountain lodge, a factory, a stack of prefab containers, a castle, a library, a data center, a lighthouse, a pagoda, a windmill, a dam or a bridge.
+- Each project gets the building that fits it: an office tower, a mountain lodge, a factory, a stack of prefab containers, a castle, a library, a data center, a lighthouse, a pagoda, a windmill, a dam, a bridge, a market hall, an observatory, a launch pad or a theater.
 - No two projects look alike. A project's own fingerprint picks its colors, windows, roof and surroundings, and it always gets the same building back.
+
+![One of each of the sixteen kinds of building](docs/buildings.png)
 
 It stays with you for as long as the session runs, and picks up where it left off the next day.
 
@@ -109,6 +111,10 @@ has no hooks for, or from you.
 | `windmill` | Something that keeps turning by itself: schedulers, cron jobs, automations, crawlers, sync |
 | `dam` | Something that holds back and lets through: databases, caches, message queues, rate limiters, proxies |
 | `bridge` | Something that joins two sides: integrations, adapters, gateways, bindings, protocols, converters |
+| `market` | Something that sells or trades: shops, checkouts, marketplaces, bookings, orders |
+| `observatory` | Something that looks and finds: search, logging, tracing, observability, data exploration |
+| `launchpad` | Something that ships: deployment, releases, CI and CD, packaging, a startup about to launch |
+| `theater` | Something that puts on a show: video, audio, streaming, animation, creative tools, social apps |
 
 It can also give the building character:
 
@@ -163,7 +169,7 @@ The floating window works beside any editor in the meantime: it sits on top of i
 | Number of files | Footprint |
 | Top-level folders | The main building and its wings |
 | Failing tests | Cracks in the facade |
-| The agent is working | Lights on in the crane cab; factory chimneys smoke, the data center's status lights race, the lighthouse and the windmill turn faster, the dam opens its gates, the bridge fills with traffic |
+| The agent is working | Lights on in the crane cab; factory chimneys smoke, the data center's status lights race, the lighthouse and the windmill turn faster, the dam opens its gates, the bridge fills with traffic, the market opens more stalls, the observatory hunts across the sky, vapor pours off the rocket, the theater raises its curtain and shows a film |
 | Code deleted | Floors taken down |
 
 Size and shape come from the code. The look comes from the project itself:
@@ -234,6 +240,7 @@ npm install
 npm run dev              # the renderer demo, with fake data (and /gallery.html)
 npm run live             # run from source against this folder
 npm test                 # unit tests
+node scripts/render-buildings.ts   # draw docs/buildings.png
 npm run build:window     # the macOS window (Swift)
 npm run build:window:tauri   # the Windows and Linux window (Rust, Tauri)
 npm run test:window      # the window checks itself on screen

@@ -117,6 +117,42 @@ const ROWS: { type: ArchetypeId; height: number; modules: ModuleMetrics[] }[] = 
       { name: 'client', files: 5, loc: 500 },
     ],
   },
+  {
+    type: 'market',
+    height: 230,
+    modules: [
+      { name: 'shop', files: 12, loc: 1500 },
+      { name: 'cart', files: 7, loc: 900 },
+      { name: 'orders', files: 5, loc: 600 },
+    ],
+  },
+  {
+    type: 'observatory',
+    height: 250,
+    modules: [
+      { name: 'search', files: 10, loc: 1300 },
+      { name: 'index', files: 7, loc: 700 },
+      { name: 'query', files: 4, loc: 400 },
+    ],
+  },
+  {
+    type: 'launchpad',
+    height: 280,
+    modules: [
+      { name: 'deploy', files: 8, loc: 1700 },
+      { name: 'checks', files: 6, loc: 700 },
+      { name: 'cli', files: 4, loc: 400 },
+    ],
+  },
+  {
+    type: 'theater',
+    height: 250,
+    modules: [
+      { name: 'player', files: 12, loc: 1900 },
+      { name: 'library', files: 6, loc: 900 },
+      { name: 'effects', files: 5, loc: 500 },
+    ],
+  },
 ];
 
 const NAMES = [

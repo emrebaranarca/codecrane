@@ -59,8 +59,10 @@ Paket ve komut adı: `codecrane` (`npx codecrane`).
       ve IDE kullanıcıları. Ayrıntısı aşağıda, "6. aşama planı" başlığında.
 - [ ] **7. Sonrası.** Terminal görünümü, yeni bina türleri. İlk tur (kale,
       kütüphane, veri merkezi, deniz feneri) ve ikinci tur (pagoda, yel
-      değirmeni, baraj, köprü) yapıldı; ayrıntısı "Yeni bina türleri"
-      başlıklarında.
+      değirmeni, baraj, köprü) ve üçüncü tur (pazar, gözlemevi, roket rampası,
+      sinema) yapıldı; ayrıntısı "Yeni bina türleri" başlıklarında.
+- [ ] **8. Yayın.** Provası yapıldı ("Yayın provası" başlığı). Gerçek yayın
+      hesap sahibinin kararı.
 
 ## 1. aşamada yapılanlar
 
@@ -680,9 +682,72 @@ Sınırlar:
   boy çizilirler; büyük diğer binalar da öyle.
 - Bu türler de gerçek bir agent oturumunda seçtirilmedi.
 
+## Yeni bina türleri: üçüncü tur
+
+Dört tür daha eklendi; toplam on altı tür var.
+
+| Tür | Kimin için | Görünüş |
+|---|---|---|
+| Pazar yeri (`market`) | Satan şeyler: mağaza, ödeme, pazar yeri, rezervasyon, sipariş | Cam ve demir tonoz, çizgili tenteler, saat kulesi, tezgâhlar (agent çalışırken çoğalır) |
+| Gözlemevi (`observatory`) | Bakan ve bulan şeyler: arama, log, izleme, veri keşfi | Yuvarlak kule, yarığından teleskop çıkan kubbe (agent çalışırken gökyüzünü tarar), çanak antenler |
+| Roket rampası (`launchpad`) | Yola çıkaran şeyler: dağıtım, sürüm, CI/CD, paketleme | Her katta bir bölüm uzayan roket, servis kulesi, montaj hangarları, buhar (agent çalışırken) |
+| Sinema (`theater`) | Gösteren şeyler: video, ses, yayın, animasyon, yaratıcı araçlar | Çatıda dev perde (boşta kapalı, agent çalışırken film oynar), ışıklı tabela, afişler, ışıldaklar |
+
+Nasıl yapıldı:
+
+- **Yuvarlak şekiller** (`turned`, `shapes.ts`): bir dış çizgiyi düşey eksen
+  etrafında döndürür. Kubbe, kule, roket ve çanak bununla çizilir.
+- **Kutu olmayan kat** (`Archetype.shape`): biten katın duvarlarının yerine
+  geçer. Çatlaklar yuvarlak duvarda da görünür.
+
+Aynı turda:
+
+- **Otomatik çizim testi** (`render.test.ts`): her tür için yedi proje boyu,
+  inşaat, söküm, tuvalden taşma, en fazla en, parmak izinin tekrarlanabilmesi,
+  adıyla seçilen her seçeneğin resmi değiştirmesi ve çatlakların görünmesi.
+  Önceden elle bakılıyordu. Çizim, tarayıcı olmadan Node'da koşar
+  (`scripts/site-node.ts`).
+- **Bulduğu eski hata:** tek bir test başarısızsa çatlak, bir kanadın arkasında
+  tümüyle gizli kalabiliyordu. Artık çatlak görünen bir yere açılır.
+- **Adım adım genişleme:** taban alanı değişince bina bir anda değil, üçer
+  birimlik adımlarla büyür ya da küçülür; yeni kanatlar yer açılınca başlar.
+- **README görseli:** `node scripts/render-buildings.ts` on altı türü tek
+  resimde üretir. Tür adı verilirse o türü farklı hâlleriyle çizer.
+
+Sınırlar:
+
+- Gözlemevinin ana kulesi yapım sırasında dört köşe iskele içindedir; kat
+  bitince yuvarlak görünür.
+- Roketin küçük projelerde alt bölümü hangarların arkasında kalır.
+- Bu türler de gerçek bir agent oturumunda seçtirilmedi.
+
+## Yayın provası
+
+Hiçbir şey yayınlanmadı; `"private": true` iki `package.json`'da da duruyor.
+
+- **npm paketi:** `npm pack` 20 dosya, yaklaşık 194 KB (yalnızca macOS
+  penceresiyle; yayında üç sistemin penceresi birden girer). Temiz bir
+  klasöre kurulup bina seçimi, `init`, servis, `test`, `stop` ve
+  `init --remove` denendi; hepsi çalıştı.
+- **Eklenti:** `npm run package:vscode` 60 KB'lık bir `.vsix` üretir. VS Code
+  1.139'un yalıtılmış bir profiline kuruldu.
+- **Provada çıkan eksikler, giderildi:** paketlerde depo adresi yoktu (npm ve
+  eklenti sayfalarında README görselleri açılmazdı); eklentinin simgesi ve
+  lisans dosyası yoktu.
+
+Gerçek yayın için hesap sahibinin yapması gerekenler, sırayla:
+
+1. Depoyu herkese açmak (README görselleri ve bağlantılar buna bağlı).
+2. npm hesabında bir yayın anahtarı üretip depoya `NPM_TOKEN` olarak eklemek.
+3. `package.json`'dan `"private": true` satırını silmek, sürüm etiketini
+   göndermek: `git tag v0.1.0 && git push --tags`. Gerisini `release.yml`
+   yapar. Bu akış gerçek bir etiketle henüz hiç koşmadı.
+4. Eklenti için VS Code Marketplace ve Open VSX'te `codecrane` yayıncı
+   hesabını açmak ve `.vsix` dosyasını yüklemek. Yayıncı adının boş olup
+   olmadığı kontrol edilmedi.
+
 ## Bilinen sınırlar
 
-- Taban alanı değişince bina bir anda genişler, arada animasyon yok.
 - Kat sınırı olan türlerde kod silmek çoğu zaman kat sökmez, binayı daraltır.
 - Ana bina inşa halindeyken fabrika bacası tütmez (çatı henüz yok).
 
@@ -690,4 +755,3 @@ Sınırlar:
 
 - Alan adı ve marka tescili kontrol edilmedi.
 - npm'de `codecrane` adı boş ama ayrılmış değil; ilk yayına kadar alınabilir.
-- Windows ve Linux paketlemesi kurulum aşamasında ele alınacak.

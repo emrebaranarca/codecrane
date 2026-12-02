@@ -4,7 +4,8 @@ import { ARCHETYPES } from './arch';
 import { type Archetype, type ArchetypeId, FH, type MassView, type Scene } from './archetype';
 import { COUNTER_JIB, type CraneView, drawCrane } from './draw-crane';
 import { type Rect, SOIL } from './draw-ground';
-import { crackKey, drawMass, insetAt } from './draw-mass';
+import { crackKey } from './crack';
+import { drawMass, insetAt } from './draw-mass';
 import { type ModuleMetrics, type ProjectMetrics, floorsFor, footprintFor } from './model';
 import { type Style, overridesFor } from './catalog';
 import { type Traits, choose, traitsFor } from './traits';
@@ -50,6 +51,25 @@ interface Layout {
   /** Where the crane's mast stands along x. */
   mastX: number;
 }
+
+/** The sizes a layout is made from, in units. They change a step at a time, so a building widens instead of jumping. */
+interface Plan {
+  /** Side of the main building, or the length of the main stretch of a row. */
+  tw: number;
+  /** Length of each wing along the wall it leans on, or of each stretch of a row. 0 where nothing stands. */
+  reach: number[];
+  /** How far each wing stands out. */
+  depth: number[];
+}
+
+/** Units a side grows or shrinks by at once: one bay of windows. */
+const STEP = 3;
+/** Seconds between two steps at speed 1. */
+const STEP_TIME = 0.45;
+
+/** One step from a size toward another. A thing that was not there, or is gone, has nothing to step from. */
+const toward = (now: number, goal: number): number =>
+  now === 0 || goal === 0 ? goal : now + Math.max(-STEP, Math.min(STEP, goal - now));
 
 /** Slots from left to right where volumes stand in a row: the main one in the middle. */
 const ROW = [3, 1, 0, 2, 4];
@@ -113,6 +133,8 @@ export class Site {
   private time = 0;
   private craneTop = 30;
   private level = 0;
+  private plan: Plan | null = null;
+  private stepIn = STEP_TIME;
   private cycle = 0;
   private working = false;
   private pb: PixelBuffer | null = null;
@@ -123,6 +145,7 @@ export class Site {
 
   set archetype(id: ArchetypeId) {
     this.arch = ARCHETYPES[id];
+    this.plan = null;
     // A style names options of one kind of building, so it is read again for the new kind.
     this.retrait();
     this.rebuildCracks();
@@ -148,6 +171,7 @@ export class Site {
 
   /** Jump straight to the finished state, with no construction animation. */
   settle(): void {
+    this.plan = this.goal();
     const targets = this.layout().targets;
     let tallest = 0;
     this.slots.forEach((s, i) => {
@@ -175,7 +199,34 @@ export class Site {
 
   /** True while any floor is going up or coming down. */
   get busy(): boolean {
-    return this.working || this.cycle > 0;
+    return this.working || this.cycle > 0 || this.widening;
+  }
+
+  /** True while the footprint is on its way to another size. */
+  private get widening(): boolean {
+    return this.plan !== null && JSON.stringify(this.plan) !== JSON.stringify(this.goal());
+  }
+
+  /** Move the footprint one step toward what the code calls for. */
+  private widen(dt: number): void {
+    const goal = this.goal();
+    // Before anything stands there is nothing to see growing.
+    if (this.plan === null || this.slots.every((s) => s.built <= 1e-4)) {
+      this.plan = goal;
+      return;
+    }
+    const now = this.plan;
+    // A wing that has just been added, or is gone, takes its size at once.
+    const step = (sizes: number[], to: number[], stride: boolean): number[] =>
+      sizes.map((n, i) => (n === 0 || to[i] === 0 ? to[i] : stride ? toward(n, to[i]) : n));
+    this.stepIn -= dt * this.speed;
+    const stride = this.stepIn <= 0;
+    if (stride) this.stepIn = STEP_TIME;
+    this.plan = {
+      tw: stride ? toward(now.tw, goal.tw) : now.tw,
+      reach: step(now.reach, goal.reach, stride),
+      depth: step(now.depth, goal.depth, stride),
+    };
   }
 
   /** Floors each slot is heading for and has standing, in slot order. */
@@ -186,6 +237,7 @@ export class Site {
 
   update(dt: number): void {
     this.time += dt;
+    this.widen(dt);
     const targets = this.layout().targets;
     let working = false;
     let tallest = 0;
@@ -193,6 +245,7 @@ export class Site {
       const gap = targets[i] - s.built;
       if (Math.abs(gap) > 1e-4) {
         working = true;
+        if (!this.ready(i)) return;
         const rate = Math.max(BUILD_RATE, Math.abs(gap) / 12) * this.speed;
         s.built += Math.sign(gap) * Math.min(Math.abs(gap), rate * dt);
       }
@@ -284,38 +337,18 @@ export class Site {
    * origin. Wings attach to its two visible faces so none hides behind it:
    * slots 1 and 3 on the left face, slots 2 and 4 on the right face.
    */
-  private layout(): Layout {
-    const arch = this.arch;
-    const sized = this.slots.map((_, i) => {
-      const m = this.slotMetrics(i);
-      // A tower in a row has to stand clear of the road it carries.
-      const want = m.loc > 0 && arch.row === 'towers' ? floorsFor(m.loc) + 2 : floorsFor(m.loc);
-      const floors = Math.min(arch.cap[i === 0 ? 0 : 1], want);
-      // Floors past the cap turn into a wider footprint.
-      return { floors, grow: want - floors, files: m.files };
-    });
-    const has = (i: number): boolean =>
-      i < this.slots.length && (this.slots[i].built > 1e-4 || sized[i].floors > 0);
+  private layout(plan: Plan = this.plan ?? this.goal()): Layout {
+    const sized = this.sized();
+    const has = (i: number): boolean => this.standing(sized, i) && this.ready(i, plan);
+    if (this.arch.row !== undefined) return this.rowLayout(this.arch.row, sized, plan, has);
 
-    if (arch.row !== undefined) return this.rowLayout(arch.row, sized, has);
-
-    let tw = 9;
-    if (sized.length > 0) {
-      tw = Math.min(MAX_SIDE, footprintFor(sized[0].files) + 3 * Math.floor(sized[0].grow / 2));
-    }
     // Two wings on one face need room for both, plus a gap.
-    if (has(3) || has(4)) tw = Math.max(tw, 15);
-
-    const reach = (i: number): number =>
-      Math.max(6, footprintFor(sized[i].files) - 3) + 3 * Math.floor(sized[i].grow / 3);
-    const depth = (i: number): number => {
-      if (!has(i)) return 0;
-      return sized[i].files > 6 || sized[i].grow >= 4 ? 9 : 6;
-    };
-    const a = has(1) ? Math.min(reach(1), tw - (has(3) ? 9 : 0)) : 0;
-    const c = has(3) ? Math.min(reach(3), tw - a - 3) : 0;
-    const b = has(2) ? Math.min(reach(2), tw - (has(4) ? 9 : 0)) : 0;
-    const e = has(4) ? Math.min(reach(4), tw - b - 3) : 0;
+    const tw = has(3) || has(4) ? Math.max(plan.tw, 15) : plan.tw;
+    const depth = (i: number): number => (has(i) ? plan.depth[i] : 0);
+    const a = has(1) ? Math.min(plan.reach[1], tw - (has(3) ? 9 : 0)) : 0;
+    const c = has(3) ? Math.min(plan.reach[3], tw - a - 3) : 0;
+    const b = has(2) ? Math.min(plan.reach[2], tw - (has(4) ? 9 : 0)) : 0;
+    const e = has(4) ? Math.min(plan.reach[4], tw - b - 3) : 0;
 
     // The front door goes in the gap between the left-face wings, else on the first wing.
     const gap = tw - a - c;
@@ -361,28 +394,73 @@ export class Site {
     };
   }
 
+  /** Floors each slot's code calls for, and how far past the cap it goes. */
+  private sized(): { floors: number; grow: number; files: number }[] {
+    const arch = this.arch;
+    return this.slots.map((_, i) => {
+      const m = this.slotMetrics(i);
+      // A tower in a row has to stand clear of the road it carries.
+      const want = m.loc > 0 && arch.row === 'towers' ? floorsFor(m.loc) + 2 : floorsFor(m.loc);
+      const floors = Math.min(arch.cap[i === 0 ? 0 : 1], want);
+      // Floors past the cap turn into a wider footprint.
+      return { floors, grow: want - floors, files: m.files };
+    });
+  }
+
+  /** True if a slot has something standing, or code that calls for it. */
+  private standing(sized: { floors: number }[], i: number): boolean {
+    return i < this.slots.length && (this.slots[i].built > 1e-4 || sized[i].floors > 0);
+  }
+
+  /** The second wing on a face waits until the wall it leans on has grown wide enough for two. */
+  private ready(i: number, plan: Plan | null = this.plan): boolean {
+    return this.arch.row !== undefined || i < 3 || this.slots[i].built > 1e-4 || plan === null || plan.tw >= 15;
+  }
+
+  /** The sizes the code calls for. */
+  private goal(): Plan {
+    const sized = this.sized();
+    const has = (i: number): boolean => this.standing(sized, i);
+    const each = (size: (i: number) => number): number[] =>
+      Array.from({ length: MAX_SLOTS }, (_, i) => (has(i) ? size(i) : 0));
+
+    if (this.arch.row !== undefined) {
+      // Files, and floors past the cap, make a stretch longer. A road needs room between its towers to be seen.
+      const extra = this.arch.row === 'towers' ? 4 : 0;
+      const others = [1, 2, 3, 4].filter(has).length;
+      const reach = each((i) => {
+        const want = footprintFor(sized[i].files) + 3 * Math.floor(sized[i].grow / 3) + extra;
+        return i === 0 ? Math.min(24, want + 3) : Math.min(Math.floor((MAX_ROW - 24) / others), 18, want);
+      });
+      return { tw: Math.max(9, reach[0]), reach, depth: each(() => 0) };
+    }
+
+    let tw = 9;
+    if (sized.length > 0) {
+      tw = Math.min(MAX_SIDE, footprintFor(sized[0].files) + 3 * Math.floor(sized[0].grow / 2));
+    }
+    if (has(3) || has(4)) tw = Math.max(tw, 15);
+    return {
+      tw,
+      reach: each((i) => Math.max(6, footprintFor(sized[i].files) - 3) + 3 * Math.floor(sized[i].grow / 3)),
+      depth: each((i) => (sized[i].files > 6 || sized[i].grow >= 4 ? 9 : 6)),
+    };
+  }
+
   /** The layout of a kind whose volumes stand in a row along x, all of them in plain view. */
   private rowLayout(
     row: 'wall' | 'towers',
-    sized: { floors: number; grow: number; files: number }[],
+    sized: { floors: number }[],
+    plan: Plan,
     has: (i: number) => boolean,
   ): Layout {
     const depth = ROW_DEPTH[row];
-    // Files, and floors past the cap, make a stretch longer.
-    const others = [1, 2, 3, 4].filter(has).length;
-    const stretch = (i: number): number => {
-      if (!has(i)) return 0;
-      const want = footprintFor(sized[i].files) + 3 * Math.floor(sized[i].grow / 3);
-      // A road needs room between its towers to be seen.
-      const extra = row === 'towers' ? 4 : 0;
-      if (i === 0) return Math.min(24, want + 3 + extra);
-      return Math.min(Math.floor((MAX_ROW - 24) / others), 18, want + extra);
-    };
+    const stretch = (i: number): number => (has(i) ? plan.reach[i] : 0);
     // One wall has one height: that of its tallest part.
     const crest = Math.max(0, ...sized.map((s) => s.floors));
     const targets = sized.map((s) => (row === 'wall' && s.floors > 0 ? crest : s.floors));
 
-    const tw = Math.max(9, stretch(0));
+    const tw = plan.tw;
     let left = 0;
     for (const i of [1, 3]) left -= stretch(i);
     const dims: Dim[] = [];
@@ -481,37 +559,78 @@ export class Site {
     };
   }
 
-  /** One crack per failing test, up to six, walking down the lower floors. */
+  /** One crack per failing test, up to six, walking down the lower floors where they can be seen. */
   private rebuildCracks(): void {
     this.cracks.clear();
     const count = Math.min(6, this.metrics.failingTests);
-    const standing = this.layout().dims.filter((d) => d.target > 0);
+    const standing = this.layout(this.goal()).dims.filter((d) => d.target > 0);
     if (standing.length === 0) return;
     for (let n = 0; n < count; n++) {
       const d = standing[n % standing.length];
-      const seed = this.slots[d.slot].seed;
-      // A tower in a row is open on its right face, where the road runs through.
-      const face = this.arch.row === 'towers' || hash3(seed, n, 11) < 0.5 ? 0 : 1;
-      // Where floors step in, a crack keeps to the width of the narrowest one.
-      let inset = 0;
-      for (let f = 0; f < d.target; f++) inset = Math.max(inset, insetAt(this.arch, d, f));
-      const width = 2 * ((face === 0 ? d.w : d.d) - 2 * inset);
-      const half = width >> 1;
-      const height = d.target * FH;
-      let u = 2 + Math.floor(hash3(seed, n, 12) * (width - 4));
-      const from = Math.min(height - 2, 12 + Math.floor(hash3(seed, n, 13) * 30));
-      const to = Math.max(1, from - 10 - Math.floor(hash3(seed, n, 14) * 14));
-      const set = this.cracks.get(d.slot) ?? new Set<number>();
-      for (let z = from; z >= to; z--) {
-        set.add(crackKey(face, u - half, z));
-        const r = hash3(seed + n, z, 15);
-        const step = r < 0.3 ? -1 : r > 0.7 ? 1 : 0;
-        if (step !== 0) {
-          u = Math.max(1, Math.min(width - 2, u + step));
-          set.add(crackKey(face, u - half, z));
+      let best: CrackPixel[] = [];
+      let most = -1;
+      // Part of a wall can be behind a wing. Try other places until most of the crack is in view.
+      for (let attempt = 0; attempt < 12 && most < 0.8; attempt++) {
+        const crack = this.crack(d, n, attempt);
+        const seen = crack.filter((p) => !hidden(d, p, standing)).length / crack.length;
+        if (seen > most) {
+          most = seen;
+          best = crack;
         }
       }
+      const set = this.cracks.get(d.slot) ?? new Set<number>();
+      for (const p of best) set.add(crackKey(p.face, p.u, p.z));
       this.cracks.set(d.slot, set);
     }
   }
+
+  /** The pixels of one crack. Another attempt puts it somewhere else on the building. */
+  private crack(d: Dim, n: number, attempt: number): CrackPixel[] {
+    const seed = this.slots[d.slot].seed + attempt * 7919;
+    // A tower in a row is open on its right face, where the road runs through.
+    const face = this.arch.row === 'towers' || hash3(seed, n, 11) < 0.5 ? 0 : 1;
+    // Where floors step in, a crack keeps to the width of the narrowest one.
+    let inset = 0;
+    for (let f = 0; f < d.target; f++) inset = Math.max(inset, insetAt(this.arch, d, f));
+    const width = 2 * ((face === 0 ? d.w : d.d) - 2 * inset);
+    const half = width >> 1;
+    const height = d.target * FH;
+    let u = 2 + Math.floor(hash3(seed, n, 12) * (width - 4));
+    const from = Math.min(height - 2, 12 + Math.floor(hash3(seed, n, 13) * (attempt < 4 ? 30 : height)));
+    const to = Math.max(1, from - 10 - Math.floor(hash3(seed, n, 14) * 14));
+    const out: CrackPixel[] = [];
+    for (let z = from; z >= to; z--) {
+      out.push({ face, u: u - half, z });
+      const r = hash3(seed + n, z, 15);
+      const step = r < 0.3 ? -1 : r > 0.7 ? 1 : 0;
+      if (step !== 0) {
+        u = Math.max(1, Math.min(width - 2, u + step));
+        out.push({ face, u: u - half, z });
+      }
+    }
+    return out;
+  }
+}
+
+/** A pixel of a crack: which face, how far from its middle, how high. */
+interface CrackPixel {
+  face: 0 | 1;
+  u: number;
+  z: number;
+}
+
+/** True if another volume stands between a pixel of this one's wall and the viewer. */
+function hidden(d: Dim, p: CrackPixel, all: Dim[]): boolean {
+  const x = p.face === 0 ? d.x + d.w / 2 + p.u / 2 : d.x + d.w;
+  const y = p.face === 0 ? d.y + d.d : d.y + d.d / 2 - p.u / 2;
+  return all.some((o) => {
+    if (o.slot === d.slot) return false;
+    // Allow for the roof.
+    const top = o.target * FH + 8;
+    // Toward the viewer, a point moves one unit along x and y and two pixels up.
+    for (let t = 0.5; p.z + 2 * t < top; t += 0.5) {
+      if (x + t >= o.x && x + t <= o.x + o.w && y + t >= o.y && y + t <= o.y + o.d) return true;
+    }
+    return false;
+  });
 }

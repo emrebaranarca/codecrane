@@ -1,13 +1,7 @@
 import { type Paint, type PixelBuffer, SKIP, shade } from '../engine/pixels';
 import { type Archetype, FH, type Footing, type MassView } from './archetype';
+import { crackKey } from './crack';
 import { C, L } from './palette';
-
-/**
- * A crack pixel's key. `u` is counted from the middle of the face, so a crack
- * stays put on a wall whose floors are not all the same width.
- */
-export const crackKey = (face: number, u: number, z: number): number =>
-  face * 1_000_000 + (u + 500) * 1000 + z;
 
 /** How far a floor is set in from the footprint, in whole units, leaving at least two units of wall. */
 export function insetAt(arch: Archetype, m: Footing, floor: number): number {
@@ -63,6 +57,10 @@ export function drawMass(pb: PixelBuffer, m: MassView, arch: Archetype): void {
 
   for (let f = 0; f < full; f++) {
     const v = floorOf(m, arch, f);
+    if (arch.shape?.(pb, v, f, f * FH) === true) {
+      arch.trim?.(pb, v, f, f * FH);
+      continue;
+    }
     pb.left(v.x, v.x + v.w, v.y + v.d, f * FH, (f + 1) * FH, wall(v, arch, f, 0, 2 * v.w));
     pb.right(v.x + v.w, v.y, v.y + v.d, f * FH, (f + 1) * FH, wall(v, arch, f, 1, 2 * v.d));
     // Where the next floor steps back, this one's top shows as a ledge.

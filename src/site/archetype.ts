@@ -84,6 +84,11 @@ export interface Archetype {
    */
   inset?(m: Footing, floor: number): number;
   facade(m: MassView, floor: number, face: 0 | 1): FacePaint;
+  /**
+   * Draws a finished floor that is not a box: something round, say. Returns
+   * false for a floor that should have its walls drawn as usual.
+   */
+  shape?(pb: PixelBuffer, m: MassView, floor: number, z: number): boolean;
   /** Whatever stands out from a finished floor: eaves, buttresses. z is the foot of the floor. */
   trim?(pb: PixelBuffer, m: MassView, floor: number, z: number): void;
   roof(pb: PixelBuffer, m: MassView, z: number): void;

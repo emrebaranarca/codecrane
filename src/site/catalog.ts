@@ -82,6 +82,22 @@ export const KINDS = {
     label: 'Bridge',
     fits: 'something that joins two sides: integrations, adapters, gateways, bindings, protocols, converters',
   },
+  market: {
+    label: 'Market hall',
+    fits: 'something that sells or trades: shops, checkouts, marketplaces, bookings, orders',
+  },
+  observatory: {
+    label: 'Observatory',
+    fits: 'something that looks and finds: search, logging, tracing, observability, data exploration',
+  },
+  launchpad: {
+    label: 'Launch pad',
+    fits: 'something that ships: deployment, releases, CI and CD, packaging, a startup about to launch',
+  },
+  theater: {
+    label: 'Theater',
+    fits: 'something that puts on a show: video, audio, streaming, animation, creative tools, social apps',
+  },
 } as const;
 
 export type ArchetypeName = keyof typeof KINDS;
@@ -319,6 +335,71 @@ export const CATALOG = {
       ],
     },
     cables: { key: K.accent, options: names('matching', 'white', 'steel', 'red', 'gold') },
+  },
+  market: {
+    palette: {
+      key: K.palette,
+      options: [
+        { name: 'red brick', fits: 'a solid, general shop' },
+        { name: 'cream', fits: 'food, groceries, restaurants' },
+        { name: 'green iron', fits: 'plants, crafts, second-hand goods' },
+        { name: 'blue iron', fits: 'tickets, travel, bookings' },
+        { name: 'terracotta', fits: 'a marketplace with many sellers' },
+        { name: 'rose', fits: 'fashion, beauty, gifts' },
+        { name: 'white', fits: 'a checkout or a payment page: clean and quick' },
+        { name: 'dark iron', fits: 'auctions, trading, wholesale' },
+      ],
+    },
+    awnings: { key: K.accent, options: names('red', 'blue', 'green', 'yellow', 'orange', 'mixed') },
+    roof: { key: K.roof, options: names('glass vault', 'glass gable', 'clock tower') },
+  },
+  observatory: {
+    palette: {
+      key: K.palette,
+      options: [
+        { name: 'white', fits: 'metrics, monitoring, dashboards for running systems' },
+        { name: 'pale stone', fits: 'search over documents and knowledge' },
+        { name: 'red brick', fits: 'logs and audit trails' },
+        { name: 'gray', fits: 'tracing, profiling, debugging' },
+        { name: 'navy', fits: 'astronomy, space, physics' },
+        { name: 'sand', fits: 'maps, location, the physical world' },
+        { name: 'green', fits: 'nature, climate, biology' },
+        { name: 'plum', fits: 'recommendations, discovery' },
+      ],
+    },
+    dome: { key: K.roofColor, options: names('white', 'silver', 'copper', 'gold', 'blue', 'dark') },
+  },
+  launchpad: {
+    palette: {
+      key: K.palette,
+      options: [
+        { name: 'white and black', fits: 'a release pipeline: careful, step by step' },
+        { name: 'white and red', fits: 'a product close to launch' },
+        { name: 'orange tank', fits: 'heavy deployments, large infrastructure' },
+        { name: 'silver', fits: 'fast, frequent releases' },
+        { name: 'blue and white', fits: 'cloud deployment' },
+        { name: 'yellow and black', fits: 'packaging, installers, build artifacts' },
+        { name: 'green and white', fits: 'rollouts guarded by tests and checks' },
+        { name: 'checkered red', fits: 'a playful side project with big plans' },
+      ],
+    },
+    tower: { key: K.accent, options: names('red', 'gray', 'yellow', 'white', 'blue') },
+  },
+  theater: {
+    palette: {
+      key: K.palette,
+      options: [
+        { name: 'cream', fits: 'film and video' },
+        { name: 'midnight', fits: 'streaming, live events' },
+        { name: 'coral', fits: 'social apps, communities' },
+        { name: 'mint', fits: 'animation, cartoons, things for children' },
+        { name: 'red brick', fits: 'theater, stories, podcasts' },
+        { name: 'sky', fits: 'photography, image tools' },
+        { name: 'violet', fits: 'music, audio, synthesizers' },
+        { name: 'sunset', fits: 'creative tools, generative art' },
+      ],
+    },
+    neon: { key: K.accent, options: names('pink', 'cyan', 'yellow', 'green', 'red', 'white') },
   },
 } as const satisfies Record<ArchetypeName, Record<string, Field>>;
 

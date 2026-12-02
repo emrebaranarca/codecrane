@@ -4,6 +4,15 @@
   "description": "Your codebase as a living construction site: a pixel-art building in the sidebar that grows as you and your coding agent write code.",
   "version": "0.1.0",
   "publisher": "codecrane",
+  "icon": "icon.png",
+  "galleryBanner": { "color": "#bfd9e8", "theme": "light" },
+  "homepage": "https://github.com/emrebaranarca/codecrane#readme",
+  "bugs": "https://github.com/emrebaranarca/codecrane/issues",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/emrebaranarca/codecrane.git",
+    "directory": "vscode"
+  },
   "license": "MIT",
   "private": true,
   "engines": {

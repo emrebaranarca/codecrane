@@ -5,10 +5,14 @@ import { castle } from './castle';
 import { dam } from './dam';
 import { datacenter } from './datacenter';
 import { factory } from './factory';
+import { launchpad } from './launchpad';
 import { library } from './library';
 import { lighthouse } from './lighthouse';
+import { market } from './market';
+import { observatory } from './observatory';
 import { pagoda } from './pagoda';
 import { prefab } from './prefab';
+import { theater } from './theater';
 import { tower } from './tower';
 import { windmill } from './windmill';
 
@@ -25,4 +29,8 @@ export const ARCHETYPES: Record<ArchetypeId, Archetype> = {
   windmill,
   dam,
   bridge,
+  market,
+  observatory,
+  launchpad,
+  theater,
 };

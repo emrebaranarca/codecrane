@@ -3,3 +3,4 @@ test/**
 vite.config.ts
 **/*.map
 .vscode-test/**
+*.vsix

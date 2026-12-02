@@ -17,8 +17,9 @@ beside it. Drag the section to another side bar or the panel if you prefer.
   hand or through an agent, and the failures show on the building. This needs
   the terminal's shell integration, which most shells have and the old
   Windows Command Prompt does not.
-- **CodeCrane: Choose Building Type** in the Command Palette picks between an
-  office tower, a mountain lodge, a factory and a stack of prefab containers.
+- **CodeCrane: Choose Building Type** in the Command Palette picks between
+  sixteen kinds of building, from an office tower to a castle, a dam or a
+  launch pad.
 - **CodeCrane: Open Building in Browser** shows it in a browser tab.
 
 ## What it touches

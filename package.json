@@ -12,6 +12,12 @@
     "code-city",
     "companion"
   ],
+  "homepage": "https://github.com/emrebaranarca/codecrane#readme",
+  "bugs": "https://github.com/emrebaranarca/codecrane/issues",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/emrebaranarca/codecrane.git"
+  },
   "license": "MIT",
   "type": "module",
   "bin": {
@@ -42,6 +48,7 @@
     "live": "vite build && node src/core/cli.ts",
     "prepack": "npm run build",
     "build:vscode": "npm run build:pages && vite build -c vscode/vite.config.ts && node scripts/copy-pages.ts",
+    "package:vscode": "npm run build:vscode && cd vscode && npx -y @vscode/vsce package --no-dependencies",
     "test:vscode": "npm run build:vscode && node vscode/test/run.ts"
   },
   "devDependencies": {
