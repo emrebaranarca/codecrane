@@ -286,7 +286,7 @@ describe('hooks in an agent\'s settings', () => {
   const CMD = '"/usr/bin/node" "/x/hook.mjs"';
   const theirs = { type: 'command', command: 'echo theirs' };
   const agent = (id: string) => AGENTS.find((a) => a.id === id)!;
-  type Hooks = { hooks: Record<string, { matcher?: string; hooks: { command: string; async?: boolean }[] }[]> };
+  type Hooks = { hooks: Record<string, { matcher?: string; hooks: { command: string; timeout?: number; async?: boolean }[] }[]> };
 
   test('Claude Code: a handler for every event, run in the background', () => {
     const out = agent('claude').add({}, CMD) as Hooks;
@@ -306,6 +306,7 @@ describe('hooks in an agent\'s settings', () => {
   test('Codex: no failure event, since PostToolUse covers it', () => {
     const out = agent('codex').add({}, CMD) as Hooks;
     assert.deepEqual(Object.keys(out.hooks).sort(), ['PostToolUse', 'SessionEnd', 'Stop', 'UserPromptSubmit']);
+    assert.equal(out.hooks.SessionEnd[0].hooks[0].timeout, 3);
     assert.equal(out.hooks.PostToolUse[0].matcher, undefined);
     assert.equal(out.hooks.PostToolUse[0].hooks[0].command, CMD);
     assert.equal(out.hooks.PostToolUse[0].hooks[0].async, undefined);

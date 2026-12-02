@@ -380,25 +380,34 @@ Doğrulama durumu:
 |---|---|
 | Claude Code | Gerçek oturumla denendi, yeni hook konumuyla da: kırık test sayısı yazıldı, oturum bitince işaret kapandı. |
 | Antigravity 1.5 | Gerçek oturumla denendi: çalışırken işaret açıldı, durunca kapandı. |
-| Codex 0.171 | **Denenmedi.** Resmi belgeye göre yazıldı. |
+| Codex 0.171 | Çalışma durumu, çatlaklar, bina seçimi (2 Aralık 2026). |
 
 Antigravity'de önce hook'a gelen gerçek veri kaydedildi, kod ona göre
 yazıldı. Bulgular: komut `run_command` adıyla ve `CommandLine` alanıyla
 gelir; başarısız bir test komutunda bile hata alanı boştur; konuşma kaydında
 da çıktı yoktur. Bu yüzden Antigravity'de çatlaklar hook'tan gelemez.
 
-Codex neden denenmedi: kullanıcının izniyle, geçici bir klasörde ve tek
-seferlik hook onayı atlanarak denendi, ama hesabın kullanım sınırı dolmuştu
-(2 Aralık 2026 11:09'da sıfırlanıyor). Model hiç çağrılmadı.
+Codex gerçek bir oturumla denendi (`codex exec`, geçici klasör, güven ve hook
+onayı yalnızca o oturum için verildi; genel ayarlar değişmedi). İstek yalnızca
+"iki test kırık, düzelt" idi:
 
-O denemeden öğrenilen: Codex'te **iki ayrı kapı** var. Güvenilmeyen bir
+- İstek gelince `agentActive` açıldı, oturum bitince kapandı.
+- Codex notu okudu, testleri `npx codecrane test -- npm test` ile çalıştırdı;
+  2 kırık test çatlak oldu, düzelince 0'a indi.
+- Seçenekleri listeleyip binayı kendisi seçti: webhook ileten küçük proje için
+  `airship`, `terracotta post` paleti ve bir cümlelik gerekçe.
+- Komut çıktısı hook'a düz metin olarak geliyor. Aynı biçimde düz bir `npm test`
+  çıktısı verilince hook 2 kırık testi kendi başına da okudu.
+- Yalnızca "testleri çalıştır, kodu değiştirme" denen ilk oturumda bina
+  seçmedi. Hook'lara güven verilmemişse çatlaklar yine çalışır, ama çalışma
+  durumu görünmez.
+- Codex oturum sonu hook'una en çok 3 saniye veriyor ve fazlası için uyarıyordu;
+  `init` artık o olay için 3 yazıyor.
+
+Önceki denemeden öğrenilen: Codex'te **iki ayrı kapı** var. Güvenilmeyen bir
 projenin yerel ayarları (hook'lar dahil) tümüyle devre dışıdır; proje
 güvenilir yapıldıktan sonra hook'ların da gözden geçirilmesi gerekir.
 `init`in gösterdiği not ikisini de söyleyecek şekilde düzeltildi.
-
-Codex'in komut çıktısını hangi biçimde verdiği belgede yazmıyor; kod, çıktı
-düz metin de olsa iç içe bir nesne de olsa okuyacak şekilde yazıldı, ama
-gerçek veriyle karşılaştırılmadı. **Sınır sıfırlanınca yapılacak ilk iş bu.**
 
 ### 6. aşama, 2. adım: araçtan bağımsız taban (yapıldı)
 
@@ -570,7 +579,7 @@ Sınırlar:
   commit'lenirse takım tek bir binada buluşur.
 - Editör eklentisindeki "bina türü seç" komutu yalnızca türü seçer,
   karakteri seçmez.
-- Codex bu katmanda da denenmedi.
+- Codex bu katmanda da denendi: bina türünü ve paleti kendisi seçti.
 - Seçilebilen alanlar sınırlı. Pencere ışığı rengi, sundurma, çevre gibi
   şeyler yalnızca parmak izinden gelir.
 

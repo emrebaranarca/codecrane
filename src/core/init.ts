@@ -57,7 +57,9 @@ export function addHooks(settings: Json, command: string, events: Events, extra:
   const hooks: Json = isObject(out.hooks) ? { ...out.hooks } : {};
   for (const [event, matcher] of events) {
     const groups = Array.isArray(hooks[event]) ? [...(hooks[event] as unknown[])] : [];
-    const handler = { type: 'command', command, timeout: 10, statusMessage: OWNER, ...extra };
+    // Codex allows three seconds at the end of a session, and warns about more.
+    const timeout = event === 'SessionEnd' ? 3 : 10;
+    const handler = { type: 'command', command, timeout, statusMessage: OWNER, ...extra };
     groups.push(matcher === null ? { hooks: [handler] } : { matcher, hooks: [handler] });
     hooks[event] = groups;
   }
