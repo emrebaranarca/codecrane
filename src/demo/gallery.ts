@@ -172,6 +172,15 @@ const ROWS: { type: ArchetypeId; height: number; modules: ModuleMetrics[] }[] = 
       { name: 'signals', files: 4, loc: 400 },
     ],
   },
+  {
+    type: 'robot',
+    height: 260,
+    modules: [
+      { name: 'agent', files: 16, loc: 2400 },
+      { name: 'tools', files: 9, loc: 1100 },
+      { name: 'memory', files: 7, loc: 850 },
+    ],
+  },
 ];
 
 const NAMES = [

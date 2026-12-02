@@ -749,6 +749,18 @@ denetledi. Yöntem:
 ağır: `agy usage` görevden önce haftalık kotanın %85'ini, sonra %13'ünü
 gösterdi (`gemini-4-hydrogen-high`). Kota 8 Aralık 2026'da yenileniyor.
 
+On dokuzuncu tür olan dev robotu (`robot`) tarayıcıdaki Gemini yazdı; oradaki
+kota terminaldekinden ayrı. Sohbet projeyi göremediği için yol farklı:
+
+1. `node scripts/kind-by-chat.ts pack <tür> <örnek türler>` her şeyi tek dosyada
+   toplar (`workshop/<tür>.md`). Kullanıcı dosyayı sohbete sürükler, cevabı
+   kopyalar.
+2. `node scripts/kind-by-chat.ts apply <tür> <cevap>` kodu yerine koyar.
+3. Claude dener, resmini çizer; gerekirse resimle birlikte ölçülü bir düzeltme
+   listesi geri gider.
+
+Robot iki turda oldu; son küçük eksiği (gövdenin üstü açıktı) Claude kapattı.
+
 Sırada bekleyen fikirler, görev metinleriyle: `docs/ideas/`.
 
 ## Yayın provası

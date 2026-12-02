@@ -106,6 +106,10 @@ export const KINDS = {
     label: 'Train station',
     fits: 'something that moves things or people from place to place: transport, logistics, delivery, maps, travel, routing',
   },
+  robot: {
+    label: 'Giant robot',
+    fits: 'something that acts on its own for someone: AI agents, assistants, chatbots, copilots',
+  },
 } as const;
 
 export type ArchetypeName = keyof typeof KINDS;
@@ -442,6 +446,23 @@ export const CATALOG = {
     },
     train: { key: K.accent, options: names('steam', 'red commuter', 'high-speed', 'freight') },
     roof: { key: K.roofColor, options: names('slate', 'copper', 'glass', 'red', 'dark') },
+  },
+  robot: {
+    palette: {
+      key: K.palette,
+      options: [
+        { name: 'classic', fits: 'general-purpose AI assistants and helpful agents' },
+        { name: 'retro', fits: 'friendly chatbots, companions, and conversational apps' },
+        { name: 'industrial', fits: 'autonomous workers, task runners, and coding agents' },
+        { name: 'stealth', fits: 'background agents, daemons, and silent copilots' },
+        { name: 'arctic', fits: 'research assistants, planners, and reasoning engines' },
+        { name: 'crimson', fits: 'adversarial testers, red-team bots, and guard agents' },
+        { name: 'forest', fits: 'monitoring agents, field bots, and steady helpers' },
+        { name: 'cosmic', fits: 'multi-agent orchestrators and experimental AI' },
+      ],
+    },
+    eyes: { key: K.accent, options: names('cyan', 'amber', 'green', 'red', 'pink', 'white') },
+    head: { key: K.roof, options: names('box', 'dome', 'visor', 'horned') },
   },
 } as const satisfies Record<ArchetypeName, Record<string, Field>>;
 

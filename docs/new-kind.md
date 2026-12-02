@@ -64,6 +64,8 @@ Install nothing and add no dependencies. Do not commit, push or switch branches.
   and for a wing; past it, the footprint widens. The kind must look right with
   one floor on the smallest footprint (9 x 9) and with every floor on the
   largest (24 x 24), and while `built` is between 0 and `target`.
+- **The roof closes the building.** Nothing covers the top of the last floor but
+  what `roof` draws: without a `pb.top` over the whole of it you look inside.
 - **`clearance`** is how far above the top floor your roof reaches, plus about 12.
 - **It comes alive while someone works.** With `m.active` or `s.active`
   something clearly moves or lights up, driven by `m.time` or `s.time`
