@@ -43,9 +43,14 @@ Install nothing and add no dependencies. Do not commit, push or switch branches.
 - Light: multiply a color by `L.top`, `L.left` or `L.right` with `shade`.
 - A floor is `FH` = 8 pixels. `facade(m, floor, face)` returns a function of
   `(u, v)`: pixel column along the wall, pixel row within the floor.
-- `pb.box` takes whole units for its position and size. For anything that moves
-  smoothly, or is slanted or thin, use `pb.point` with steps small enough to
-  leave no gaps (0.25 units, 1 pixel of height).
+- **`pb.box`, `pb.left`, `pb.right` and `pb.top` take whole units for `x`, `y`,
+  `w` and `d`.** Half a unit draws holes, or nothing at all. Round positions such
+  as the middle of a wing. For anything that moves smoothly, or is slanted or
+  thinner than a unit, use `pb.point` with steps small enough to leave no gaps
+  (0.25 units, 1 pixel of height).
+- Mind the proportions: a floor is 8 pixels high and a unit only 2 across. Ten
+  floors on a body 5 units wide is a needle. For something chunky, use a low
+  `cap` (4 to 6) and a small `inset`.
 - `pb.left(x0, x1, y, z0, z1, paint)` and `pb.right(x, y0, y1, z0, z1, paint)`
   take the end, not the size. Return `SKIP` from a paint to leave a hole.
 - Something that has to look round on an upright plane is 2.4 pixels high for
