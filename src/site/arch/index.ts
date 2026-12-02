@@ -19,6 +19,7 @@ import { robot } from './robot';
 import { greenhouse } from './greenhouse';
 import { airship } from './airship';
 import { harbor } from './harbor';
+import { volcano } from './volcano';
 import { tower } from './tower';
 import { windmill } from './windmill';
 
@@ -45,4 +46,5 @@ export const ARCHETYPES: Record<ArchetypeId, Archetype> = {
   greenhouse,
   airship,
   harbor,
+  volcano,
 };

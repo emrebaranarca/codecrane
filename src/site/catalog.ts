@@ -122,6 +122,10 @@ export const KINDS = {
     label: 'Container port',
     fits: 'something that packs, stores and moves cargo: containers, Docker and Kubernetes tooling, registries, uploads, file transfer',
   },
+  volcano: {
+    label: 'Volcano lab',
+    fits: 'something that runs hot: GPU and shader code, simulations, physics, high-performance and real-time computing',
+  },
 } as const;
 
 export type ArchetypeName = keyof typeof KINDS;
@@ -525,6 +529,23 @@ export const CATALOG = {
     },
     ship: { key: K.accent, options: names('red', 'black', 'blue', 'green', 'gray') },
     gantry: { key: K.roofColor, options: names('red', 'blue', 'teal', 'orange', 'white') },
+  },
+  volcano: {
+    palette: {
+      key: K.palette,
+      options: [
+        { name: 'basalt', fits: 'GPU kernels, compute shaders, parallel compute' },
+        { name: 'obsidian', fits: 'real-time engines, renderers, frame-critical loops' },
+        { name: 'scoria', fits: 'physics simulations, fluid and particle solvers' },
+        { name: 'ash', fits: 'compilers, optimizers, low-level systems code' },
+        { name: 'pumice', fits: 'scientific computing, numerical methods, modeling' },
+        { name: 'tuff', fits: 'acoustics, signal processing, DSP pipelines' },
+        { name: 'slate', fits: 'distributed compute, clusters, HPC schedulers' },
+        { name: 'mossy stone', fits: 'climate, earth, and environmental simulations' },
+      ],
+    },
+    lava: { key: K.accent, options: names('orange', 'blue', 'green', 'violet', 'gold') },
+    island: { key: K.hut, options: names('tropical', 'dark rock', 'atoll', 'ash field') },
   },
 } as const satisfies Record<ArchetypeName, Record<string, Field>>;
 

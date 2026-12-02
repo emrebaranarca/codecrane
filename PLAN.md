@@ -767,7 +767,11 @@ görünmeyen çatlaklar, çatının kavisi ve kelebeklerin yolu; zeplinde küç�
 binada resimden taşan uç ve havada kalan posta çuvalları; limanda boş projede
 çökme ve var olmayan bir alanın okunması.
 
-Sırada bekleyen fikirler, görev metinleriyle: `docs/ideas/`.
+Volkan (`volcano`) iki turda oldu: ilki kare basamaklıydı, ölçülü düzeltme
+listesinden sonra yuvarlak bir koni geldi. Claude'un beş fikri böylece bitti.
+
+Yeni fikirlerin görev metinleri `docs/ideas/` altına yazılır, türü eklenince
+silinir.
 
 ## Yayın provası
 

@@ -47,6 +47,7 @@ const SHOWCASE: Record<ArchetypeName, Omit<Shot, 'kind'>> = {
   greenhouse: { seed: 5, folders: [2400, 1100, 750, 500], active: true, style: { palette: 'forest green' } },
   airship: { seed: 5, folders: [1900, 900, 500], active: true, style: { palette: 'art deco limestone' } },
   harbor: { seed: 5, folders: [1900, 900, 500], active: true, style: { palette: 'harbor mix' } },
+  volcano: { seed: 5, folders: [1900, 900, 500], active: true, style: { palette: 'basalt' } },
 };
 
 const ICON: Shot = { kind: 'tower', seed: 4, folders: [420] };

@@ -12,10 +12,10 @@ coding agent write code.
 - Write code and a floor goes up, wall by wall, with a tower crane hauling the material.
 - Delete code and floors come down.
 - Break a test and a crack runs down the facade.
-- Each project gets the building that fits it: an office tower, a mountain lodge, a factory, a stack of prefab containers, a castle, a library, a data center, a lighthouse, a pagoda, a windmill, a dam, a bridge, a market hall, an observatory, a launch pad, a theater, a fun fair, a train station, a giant robot, a botanical garden, an airship port or a container port.
+- Each project gets the building that fits it: an office tower, a mountain lodge, a factory, a stack of prefab containers, a castle, a library, a data center, a lighthouse, a pagoda, a windmill, a dam, a bridge, a market hall, an observatory, a launch pad, a theater, a fun fair, a train station, a giant robot, a botanical garden, an airship port, a container port or a volcano with a secret lab.
 - No two projects look alike. A project's own fingerprint picks its colors, windows, roof and surroundings, and it always gets the same building back.
 
-![One of each of the twenty-two kinds of building](docs/buildings.png)
+![One of each of the twenty-three kinds of building](docs/buildings.png)
 
 It stays with you for as long as the session runs, and picks up where it left off the next day.
 
@@ -121,6 +121,7 @@ has no hooks for, or from you.
 | `greenhouse` | Something that is grown and cared for: starter templates, health and habit apps, food, nature and sustainability |
 | `airship` | Something that carries messages and dispatches: chat, email, notifications, newsletters, webhooks |
 | `harbor` | Something that packs, stores and moves cargo: containers, Docker and Kubernetes tooling, registries, uploads, file transfer |
+| `volcano` | Something that runs hot: GPU and shader code, simulations, physics, high-performance and real-time computing |
 
 It can also give the building character:
 
@@ -175,7 +176,7 @@ The floating window works beside any editor in the meantime: it sits on top of i
 | Number of files | Footprint |
 | Top-level folders | The main building and its wings |
 | Failing tests | Cracks in the facade |
-| The agent is working | Lights on in the crane cab; factory chimneys smoke, the data center's status lights race, the lighthouse and the windmill turn faster, the dam opens its gates, the bridge fills with traffic, the market opens more stalls, the observatory hunts across the sky, vapor pours off the rocket, the theater raises its curtain and shows a film, the fun fair's wheel turns and its roller coaster runs, trains come and go at the station, the giant robot wakes up and waves, the glass houses glow among butterflies and sprinklers, mail bags ride up the airship's tower, the port's gantry crane loads the ship |
+| The agent is working | Lights on in the crane cab; factory chimneys smoke, the data center's status lights race, the lighthouse and the windmill turn faster, the dam opens its gates, the bridge fills with traffic, the market opens more stalls, the observatory hunts across the sky, vapor pours off the rocket, the theater raises its curtain and shows a film, the fun fair's wheel turns and its roller coaster runs, trains come and go at the station, the giant robot wakes up and waves, the glass houses glow among butterflies and sprinklers, mail bags ride up the airship's tower, the port's gantry crane loads the ship, the volcano boils and smokes |
 | Code deleted | Floors taken down |
 
 Size and shape come from the code. The look comes from the project itself:

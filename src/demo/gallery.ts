@@ -208,6 +208,15 @@ const ROWS: { type: ArchetypeId; height: number; modules: ModuleMetrics[] }[] = 
       { name: 'transfer', files: 11, loc: 1200 },
     ],
   },
+  {
+    type: 'volcano',
+    height: 260,
+    modules: [
+      { name: 'solver', files: 16, loc: 2100 },
+      { name: 'kernels', files: 9, loc: 1100 },
+      { name: 'mesh', files: 7, loc: 800 },
+    ],
+  },
 ];
 
 const NAMES = [
