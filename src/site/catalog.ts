@@ -98,6 +98,10 @@ export const KINDS = {
     label: 'Theater',
     fits: 'something that puts on a show: video, audio, streaming, animation, creative tools, social apps',
   },
+  funfair: {
+    label: 'Fun fair',
+    fits: 'something made for fun: toys, playgrounds, party apps, jokes, hackathon projects, things for children',
+  },
 } as const;
 
 export type ArchetypeName = keyof typeof KINDS;
@@ -400,6 +404,23 @@ export const CATALOG = {
       ],
     },
     neon: { key: K.accent, options: names('pink', 'cyan', 'yellow', 'green', 'red', 'white') },
+  },
+  funfair: {
+    palette: {
+      key: K.palette,
+      options: [
+        { name: 'classic', fits: 'plain fun for everyone' },
+        { name: 'candy', fits: 'things for children' },
+        { name: 'neon', fits: 'party apps, creative coding, demos' },
+        { name: 'seaside', fits: 'holidays, travel, summer projects' },
+        { name: 'autumn', fits: 'board games, quizzes, puzzles' },
+        { name: 'mint', fits: 'a small, kind toy' },
+        { name: 'royal', fits: 'magic, stories, make-believe' },
+        { name: 'midnight', fits: 'a hackathon project written at night' },
+      ],
+    },
+    wheel: { key: K.roof, options: names('classic', 'star', 'rainbow') },
+    coaster: { key: K.accent, options: names('red', 'blue', 'yellow', 'green', 'purple', 'white') },
   },
 } as const satisfies Record<ArchetypeName, Record<string, Field>>;
 

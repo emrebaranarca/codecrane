@@ -153,6 +153,15 @@ const ROWS: { type: ArchetypeId; height: number; modules: ModuleMetrics[] }[] = 
       { name: 'effects', files: 5, loc: 500 },
     ],
   },
+  {
+    type: 'funfair',
+    height: 280,
+    modules: [
+      { name: 'toys', files: 12, loc: 1700 },
+      { name: 'sounds', files: 5, loc: 700 },
+      { name: 'jokes', files: 4, loc: 400 },
+    ],
+  },
 ];
 
 const NAMES = [

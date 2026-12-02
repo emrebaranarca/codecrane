@@ -60,7 +60,7 @@ Paket ve komut adı: `codecrane` (`npx codecrane`).
 - [ ] **7. Sonrası.** Terminal görünümü, yeni bina türleri. İlk tur (kale,
       kütüphane, veri merkezi, deniz feneri) ve ikinci tur (pagoda, yel
       değirmeni, baraj, köprü) ve üçüncü tur (pazar, gözlemevi, roket rampası,
-      sinema) yapıldı; ayrıntısı "Yeni bina türleri" başlıklarında.
+      sinema) ve lunapark yapıldı; ayrıntısı "Yeni bina türleri" başlıklarında.
 - [ ] **8. Yayın.** Provası yapıldı ("Yayın provası" başlığı). Gerçek yayın
       hesap sahibinin kararı.
 
@@ -720,6 +720,18 @@ Sınırlar:
   bitince yuvarlak görünür.
 - Roketin küçük projelerde alt bölümü hangarların arkasında kalır.
 - Bu türler de gerçek bir agent oturumunda seçtirilmedi.
+
+## Lunapark
+
+On yedinci tür (`funfair`): eğlence için yapılan şeyler. Oyuncak projeler, deneme
+alanları, parti uygulamaları, hackathon işleri, çocuklar için olanlar.
+
+- **Dönme dolap** ana klasördür. Göbeği ana binanın yüksekliğinde durur, katlar
+  çıktıkça çember alttan yukarı tamamlanır. Kabinler dönerken düz kalır.
+- **Ek klasörler:** atlıkarınca, çizgili çadır ya da oyun tezgâhları.
+- **Hız treni** arsanın sağ ve ön kenarını dolaşır. Agent çalışırken tren koşar,
+  tepede yavaşlar, inişte hızlanır; boşta önde bekler. Yüksekliği ve tepeleri
+  parmak izinden gelir, kod miktarını göstermez.
 
 ## Yayın provası
 

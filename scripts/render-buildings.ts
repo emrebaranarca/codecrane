@@ -41,6 +41,7 @@ const SHOWCASE: Record<ArchetypeName, Omit<Shot, 'kind'>> = {
   observatory: { seed: 17, folders: [1300, 700, 400] },
   launchpad: { seed: 23, folders: [2400, 700, 400] },
   theater: { seed: 13, folders: [1900, 900, 500], active: true, style: { palette: 'midnight', neon: 'pink' } },
+  funfair: { seed: 3, folders: [1900, 900, 500], active: true, style: { palette: 'classic', wheel: 'star', coaster: 'blue' } },
 };
 
 const ICON: Shot = { kind: 'tower', seed: 4, folders: [420] };
@@ -89,6 +90,6 @@ const badge = draw(ICON);
 await close();
 
 const out = resolve(file ?? 'docs/buildings.png');
-writeFileSync(out, sheet(frames));
+writeFileSync(out, sheet(frames, named.length > 0 ? 4 : 6));
 console.log(`${out}: ${frames.length} buildings`);
 if (file === undefined) writeFileSync(resolve('vscode/icon.png'), icon(badge, 160));

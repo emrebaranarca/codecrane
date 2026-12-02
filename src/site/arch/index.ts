@@ -5,6 +5,7 @@ import { castle } from './castle';
 import { dam } from './dam';
 import { datacenter } from './datacenter';
 import { factory } from './factory';
+import { funfair } from './funfair';
 import { launchpad } from './launchpad';
 import { library } from './library';
 import { lighthouse } from './lighthouse';
@@ -33,4 +34,5 @@ export const ARCHETYPES: Record<ArchetypeId, Archetype> = {
   observatory,
   launchpad,
   theater,
+  funfair,
 };

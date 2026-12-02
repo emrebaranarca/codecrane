@@ -3,7 +3,6 @@
 import { deflateSync } from 'node:zlib';
 
 const SKY = [0xbf, 0xd9, 0xe8];
-const COLUMNS = 4;
 const GAP = 6;
 
 /** CRC-32, as PNG wants it. */
@@ -48,14 +47,14 @@ function png(width: number, height: number, rgb: Uint8Array, scale: number): Buf
   ]);
 }
 
-/** A PNG of the frames in rows of four, each standing on the bottom of its cell, at twice their size. */
-export function sheet(frames: ImageData[]): Buffer {
+/** A PNG of the frames in rows, each standing on the bottom of its cell, at twice their size. A last row that is not full is centered. */
+export function sheet(frames: ImageData[], columns = 4): Buffer {
   const cell = Math.max(...frames.map((f) => f.width)) + GAP;
-  const rows = Array.from({ length: Math.ceil(frames.length / COLUMNS) }, (_, r) =>
-    frames.slice(r * COLUMNS, (r + 1) * COLUMNS),
+  const rows = Array.from({ length: Math.ceil(frames.length / columns) }, (_, r) =>
+    frames.slice(r * columns, (r + 1) * columns),
   );
   const heights = rows.map((row) => Math.max(...row.map((f) => f.height)) + GAP);
-  const width = cell * COLUMNS + GAP;
+  const width = cell * columns + GAP;
   const height = heights.reduce((a, b) => a + b, GAP);
   const rgb = new Uint8Array(width * height * 3);
   for (let i = 0; i < rgb.length; i++) rgb[i] = SKY[i % 3];
@@ -63,8 +62,9 @@ export function sheet(frames: ImageData[]): Buffer {
   let bottom = 0;
   rows.forEach((row, r) => {
     bottom += heights[r];
+    const start = GAP + (((columns - row.length) * cell) >> 1);
     row.forEach((f, c) => {
-      const left = GAP + c * cell + ((cell - GAP - f.width) >> 1);
+      const left = start + c * cell + ((cell - GAP - f.width) >> 1);
       const top = bottom - f.height;
       for (let y = 0; y < f.height; y++) {
         for (let x = 0; x < f.width; x++) {
