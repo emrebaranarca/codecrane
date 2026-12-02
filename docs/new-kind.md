@@ -50,7 +50,9 @@ Install nothing and add no dependencies. Do not commit, push or switch branches.
   (0.25 units, 1 pixel of height).
 - Mind the proportions: a floor is 8 pixels high and a unit only 2 across. Ten
   floors on a body 5 units wide is a needle. For something chunky, use a low
-  `cap` (4 to 6) and a small `inset`.
+  `cap` (4 to 6) and a small `inset`. And the other way round: on the largest
+  footprint a low body is a squat block with a tiny top. Roof, dials, wheels and
+  other landmarks grow with the width.
 - `pb.left(x0, x1, y, z0, z1, paint)` and `pb.right(x, y0, y1, z0, z1, paint)`
   take the end, not the size. Return `SKIP` from a paint to leave a hole.
 - Something that has to look round on an upright plane is 2.4 pixels high for
@@ -86,7 +88,8 @@ Install nothing and add no dependencies. Do not commit, push or switch branches.
 - **Thousands of variations.** 8 palettes of 5 wall colors each, one or two more
   named choices in the catalog, and at least four more traits that are not
   named: window shape, roof variant, paving, trees, extras. Every named option
-  must change the picture.
+  must change the picture. Every palette says in a few words what kind of project
+  it suits: `{ name, fits }`, not only a name.
 - `fits` in `KINDS` must not claim what another kind already claims.
 
 ## What makes it good
@@ -113,7 +116,10 @@ npm test
 node scripts/render-buildings.ts <kind>.png <kind>
 ```
 
-The last one draws the kind in eight states: five sizes, working and idle, with
+Where a sandbox forbids local servers, `npm test` can hang or fail for that
+reason alone; run `node --test "src/site/*.test.ts"` instead.
+
+The last of the three draws the kind in eight states: five sizes, working and idle, with
 failing tests, and half built. **Open the picture and look at it.** Compare it with the
 same picture of a finished kind. Look for parts that float, clip or have holes,
 for a roof that hides behind another, for something unreadable. Improve it and
