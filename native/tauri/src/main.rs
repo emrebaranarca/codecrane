@@ -352,6 +352,16 @@ fn setup(app: &mut tauri::App, options: &Options) -> Result<(), Box<dyn std::err
     let self_test = options.self_test;
     thread::spawn(move || {
         // Opening a window produces a few moves of its own. Let them pass.
+        // On a slow machine the window manager can take a while to place it:
+        // until then the window reports a size of one pixel.
+        if let Some(window) = app.get_webview_window("main") {
+            for _ in 0..100 {
+                if frame(&window).is_ok_and(|f| same_spot((f.w, f.h), size)) {
+                    break;
+                }
+                thread::sleep(Duration::from_millis(100));
+            }
+        }
         thread::sleep(Duration::from_millis(800));
         app.state::<Shell>().armed.store(true, Ordering::Relaxed);
         if self_test {
