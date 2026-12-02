@@ -72,6 +72,14 @@ Install nothing and add no dependencies. Do not commit, push or switch branches.
   (seconds). When idle it rests.
 - **Cracks show.** They are drawn for you on box walls. If you use `shape`, pass
   `m` to `turned` so that they show on round walls too.
+  Pixels your `facade` leaves out with `SKIP` (open air, clear glass) take no
+  crack: where that is most of the wall, return `C.ink` for `m.cracks` yourself,
+  as `greenhouse.ts` does.
+- **An empty project has no buildings.** `s.masses` can be empty: look the main
+  one up with `find` and draw what depends on it only when it is there. Things
+  in `props` that stand on the building follow `built`, not `target`.
+- **What moves has to be seen.** Something that flies or drives goes in front of
+  the two visible faces, not through the middle of the building.
 - **Always the same picture.** Never use `Math.random` or `Date`. Take choices
   from `m.traits` (`pick`, `chance`, `unit` with a key from `K`) and texture
   from `hash3(seed, a, b)`.
