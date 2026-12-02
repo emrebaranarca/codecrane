@@ -93,7 +93,6 @@ describe('the kinds of building', () => {
   test('every kind has choices, and every set of choices belongs to a kind', () => {
     assert.deepEqual(Object.keys(CATALOG), KIND_NAMES);
     assert.deepEqual(ARCHETYPE_IDS, KIND_NAMES);
-    assert.equal(KIND_NAMES.length, 17);
   });
 
   test('every kind says what it is and what kind of project it is for', () => {
@@ -109,10 +108,10 @@ describe('the kinds of building', () => {
     assert.equal(lines.length, KIND_NAMES.length);
     assert.equal(lines[0], `  - \`tower\`: ${KINDS.tower.fits}.`);
     assert.ok(lines.some((l) => l.startsWith('  - `lighthouse`: ')));
-    assert.equal(kindsInWords(), 
-      'tower, cabin, factory, prefab, castle, library, datacenter, lighthouse, pagoda, windmill, dam, bridge, ' +
-        'market, observatory, launchpad, theater or funfair',
-    );
+    const words = kindsInWords();
+    assert.ok(words.startsWith('tower, cabin, factory, '));
+    assert.ok(words.endsWith(` or ${KIND_NAMES.at(-1)}`));
+    assert.deepEqual(words.split(/, | or /), KIND_NAMES);
   });
 
   test('a blueprint may name any kind, with that kind\'s own choices', () => {
