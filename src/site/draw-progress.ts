@@ -189,7 +189,7 @@ export function drawGroundScaffold(pb: PixelBuffer, { x, y, w, d }: Footprint, p
   const fill = shade(wall, 1.65);
   const mortar = shade(fill, 0.75);
   const earth = shade(C.dirt, 1.1);
-  const tarp = shade(wall, 1.72);
+  const tarp = C.sky;
 
   pb.box(x, y, 0, w, d, 1, (a, b) => {
     const trench = a === x || a === endX - 1 || b === y || b === endY - 1;
@@ -248,17 +248,21 @@ export function drawGroundScaffold(pb: PixelBuffer, { x, y, w, d }: Footprint, p
   cage(w, false);
   cage(d, true);
 
-  // Fit the timber kickboards one fastening at a time while the lifts go up.
-  const perimeter = 2 * (w + d);
-  const fasteners = Math.ceil(step * 2 * perimeter / SCAFFOLD_STEPS);
-  for (let i = 0; i < fasteners; i++) {
-    const at = i % perimeter;
-    const z = i < perimeter ? 1 : 2;
-    if (at < 2 * w) pb.point(endX - at / 2, endY + 0.5, z, C.sand);
-    else pb.point(endX + 0.5, endY - (at - 2 * w) / 2, z, C.craneDark);
-  }
+  // Keep the hoarding on the two street-facing edges of the footing.
+  const panels = (color: number): Paint => (u, v) => {
+    if (v === 0 || u % 8 === 0) return C.navy;
+    if (v === 5) return C.cyan;
+    if (v === 4 && u % 4 < 2) return C.white;
+    return color;
+  };
+  pb.left(x, endX, endY, 1, 7, panels(C.blue));
+  pb.right(endX, y, endY, 1, 7, panels(shade(C.blue, L.left)));
 
-  // The striped site sign is on the fence, below the working decks.
-  pb.left(x, x + 2, endY + 0.5, 3, 7, (u, v) =>
-    v === 0 || v === 3 ? steel : (u + v) % 4 < 2 ? C.white : C.red);
+  // The hoist shares the corner post. Its boom reaches back over the plot.
+  const mast = height + 6;
+  pb.box(endX - 1, endY - 1, 6, 1, 1, mast - 6, C.sand, yellow, C.craneDark);
+  pointLine(pb, endX - 0.5, endY - 0.5, mast, -2, 0, 0, yellow);
+  pointLine(pb, endX - 2.5, endY - 0.5, mast - 3, 0, 0, 3, steel);
+  pb.box(endX - 3, endY - 1, mast - 5, 1, 1, 2, C.white, C.orange, C.red);
+  pb.point(endX - 0.5, endY - 0.5, mast + 1, C.orange);
 }

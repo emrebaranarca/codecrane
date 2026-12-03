@@ -240,6 +240,26 @@ describe('Scanner on a folder without git', () => {
     assert.equal((await new Scanner(root).scan()).metrics.sessionLines, 0);
   });
 
+  test('counts replacements, preserves duplicate lines and ignores a touch or reorder', async () => {
+    const path = 'rewrite.ts';
+    const full = join(root, path);
+    await put(path, 'a\na\nb\n \n');
+    const scanner = new Scanner(root);
+    assert.equal((await scanner.scan()).metrics.sessionLines, 0);
+    const rewrite = async (contents: string, offset: number): Promise<number | undefined> => {
+      await put(path, contents);
+      const stamp = new Date(Date.now() + offset);
+      await utimes(full, stamp, stamp);
+      return (await scanner.scan()).metrics.sessionLines;
+    };
+    assert.equal(await rewrite('a\nb\nb\n \n', 1000), 2, 'one removal and one addition');
+    assert.equal(await rewrite('a\nb\nb\n \n', 2000), 2, 'same content after an edit');
+    assert.equal(await rewrite('b\na\nb\n\t\n', 3000), 2, 'same multiset');
+    assert.equal(await rewrite('b\r\na\r\nb\r\n', 4000), 2, 'line endings do not count');
+    await put('oversize.ts', 'x\n'.repeat(256 * 1024 + 1));
+    assert.equal((await scanner.scan()).metrics.sessionLines, 2);
+  });
+
   test('reads a blueprint when one exists', async () => {
     assert.equal(await readBlueprint(root), null);
     await put('.codecrane/blueprint.json', '{"archetype":"cabin"}');
@@ -326,6 +346,56 @@ describe('a project in git', () => {
     const original = await projectIdentity(join(base, 'original'));
     assert.match(original, /^[0-9a-f]{40}:$/);
     assert.equal(await projectIdentity(join(base, 'renamed-clone')), original);
+  });
+
+  test('refreshes after branch switches, merges and stashes without adding deliveries', async () => {
+    const repo = join(base, 'operations');
+    await mkdir(repo);
+    const git = (...args: string[]) => run(repo, ...args);
+    const put = (contents: string) => writeFile(join(repo, 'main.ts'), contents);
+    const commit = (message: string) => git('-c', 'user.name=t', '-c', 'user.email=t@example.com', 'commit', '-qam', message);
+    await git('init', '-qb', 'main');
+    await put('main\n');
+    await git('add', 'main.ts');
+    await commit('initial');
+    // Including a same-commit switch tests the symbolic HEAD on its own.
+    await git('branch', 'same');
+    await git('switch', '-qc', 'other');
+    await put('other\nbranch\n');
+    await commit('other branch');
+
+    const worktree = join(base, 'worktree');
+    await git('worktree', 'add', '-q', worktree, 'main');
+    const work = (...args: string[]) => run(worktree, ...args);
+    const scanner = new Scanner(worktree);
+    const scan = async (loc: number, session: number): Promise<void> => {
+      const snapshot = await scanner.scan();
+      assert.equal(snapshot.loc, loc);
+      assert.equal(snapshot.metrics.sessionLines, session);
+    };
+    await scan(1, 0);
+    await work('switch', '-q', 'same');
+    await scan(1, 0);
+    await work('switch', '-q', '--detach', 'other');
+    await scan(2, 0);
+    await work('switch', '-q', 'main');
+    await scan(1, 0);
+    await work('merge', '--ff-only', 'other');
+    await scan(2, 0);
+
+    const file = join(worktree, 'main.ts');
+    await writeFile(file, 'edited\nbranch\nwork\n');
+    await scan(3, 3);
+    await work('-c', 'user.name=t', '-c', 'user.email=t@example.com', 'commit', '-qam', 'my work');
+    await scan(3, 3);
+    await writeFile(file, 'edited\nbranch\nwork\nstashed\n');
+    await scan(4, 4);
+    await work('-c', 'user.name=t', '-c', 'user.email=t@example.com', 'stash', 'push', '-q');
+    await scan(3, 4);
+    await work('stash', 'pop', '-q');
+    await scan(4, 4);
+    await writeFile(file, 'edited\nbranch\nwork\nstashed\nmore\n');
+    await scan(5, 5);
   });
 
   test('a folder inside a repository is a project of its own', async () => {

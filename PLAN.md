@@ -54,7 +54,9 @@ Paket ve komut adı: `codecrane` (`npx codecrane`).
 Yerleşim yaklaşık 1 milyon satıra kadar sokaklar ve beş kata varan ek
 yapılarla yoğunlaşır. Dosya yoğunluğu komşu
 eşikler arasındaki ilerlemeyi etkiler. Ek yapıların rengi ve ayrıntıları
-projenin parmak izinden gelir, katlar inşa edilir ve sökülür. Baraj ve
+projenin parmak izinden gelir, katlar inşa edilir ve sökülür. Tarayıcı kaynak metnini saklamaz. Dosya
+başına parmak izi belleği, 1 milyon dolu satırda yaklaşık 8 MB tutar. Buna
+dosya kayıtları ve değişen dosyaların geçici belleği eklenir. Baraj ve
 köprüde ek yapılar suyun önündeki rıhtımın iki yanına dizilir. Zemin 264 piksel
 genişliği aşmaz. Ana bina ile vincin kendi ölçeği korunur.
 
@@ -64,14 +66,29 @@ Mevcut kat ile sonraki kat arasındaki satır aralığı 32 iskele adımına
 bölünür. Kat sınırına gelince iskele bir sonraki genişlemeyi, ana bina
 daha fazla genişleyemiyorsa yerleşimdeki ek yapıyı gösterir. Çatı yerinde
 kalır ve sahnede en ileri aşamadaki tek iskele görünür. Zemindeki iskele
-temelden başlayıp iki kata kadar çıkar. Eşik geçildiğinde mevcut inşa animasyonu devralır. Kod azalınca
+temelden başlayıp iki kata kadar çıkar. İlk adımda parselin sokağa bakan
+kenarlarına mavi şantiye panoları ve küçük bir malzeme asansörü kurulur.
+Eşik geçildiğinde mevcut inşa animasyonu devralır. Kod azalınca
 iskele de geriler. İlerleme satır sayısından hesaplandığı için servis
 yeniden açıldığında geri gelir.
 
 Vinç yanındaki paletler servis açıldığından beri taramalar arasında dosya
-başına eklenen ve eksilen satır sayılarını gösterir. İlk dört palet 10'ar
-satırda gelir. Aralık önce 40, sonra 225 satıra çıkar. Alan 2.000 satırda
-dolar ve servis yeniden açıldığında boşalır.
+başına eklenen ve silinen dolu satırların toplamını gösterir. Bir satırın
+değişmesi bir silme ve bir ekleme sayılır. Karşılaştırma satır sırasına
+bakmaz ve aynı satırın tekrarlarını hesaba katar. Boş satırlar, satır sonu
+biçimi ve mevcut tarama kurallarının dışladığı dosyalar sayılmaz.
+İlk tarama başlangıç durumunu kaydeder. İlk dört palet 10'ar satırda
+gelir. Aralık önce 40, sonra 225 satıra çıkar. Alan 2.000 satırda dolar
+ve servis yeniden açıldığında boşalır.
+
+Git'te HEAD'in dalı veya commit'i, HEAD günlüğü, ORIG_HEAD, birleştirme
+ve rebase işaretleri ya da stash referansı ve günlüğü değişirse o tarama
+palet eklemeden önbelleği yeniler. Normal commit de önceki toplamı
+korur. Bağlı çalışma ağaçlarında yerel HEAD ve ortak stash izlenir.
+Git işlemiyle aynı tarama aralığına denk gelen el değişiklikleri de
+atlanabilir. İşaret bırakmayan `git stash apply` ve dosya bazlı
+`git restore` el değişikliği gibi sayılabilir. Bir işlem taramayla
+çakışırsa veya iki tarama arasında izini kaybederse ayrım kesin değildir.
 
 ## Aşamalar
 

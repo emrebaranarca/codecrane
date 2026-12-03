@@ -6,7 +6,7 @@ import { basename, join, resolve } from 'node:path';
 import { strHash } from '../engine/hash.ts';
 import type { ProjectMetrics } from '../site/model.ts';
 import { listFiles } from './files.ts';
-import { countLines } from './lines.ts';
+import { changedLines, fingerprintLines } from './lines.ts';
 import { type FileStat, groupModules } from './modules.ts';
 
 /** Larger files are almost always data or generated output. */
@@ -14,11 +14,11 @@ const MAX_FILE_BYTES = 512 * 1024;
 /** Files read at once. */
 const PARALLEL = 24;
 
-/** One line of output from a git command run in `root`, or null if it fails. */
+/** Trimmed output from a git command run in `root`, or null if it fails. */
 function git(root: string, args: string[]): Promise<string | null> {
   return new Promise((resolve) => {
     execFile('git', ['-C', root, ...args], { windowsHide: true }, (err, stdout) => {
-      const line = err ? '' : stdout.trim().split('\n')[0].trim();
+      const line = err ? '' : stdout.trim();
       resolve(line === '' ? null : line);
     });
   });
@@ -34,7 +34,7 @@ export async function projectIdentity(root: string): Promise<string> {
   const first = await git(root, ['rev-list', '--max-parents=0', 'HEAD']);
   if (first === null) return basename(root);
   const within = (await git(root, ['rev-parse', '--show-prefix'])) ?? '';
-  return `${first}:${within}`;
+  return `${first.split('\n', 1)[0].trim()}:${within}`;
 }
 
 export interface Snapshot {
@@ -50,12 +50,12 @@ export interface Snapshot {
 interface Cached {
   mtimeMs: number;
   size: number;
-  loc: number;
+  hashes: Float64Array;
 }
 
 /**
  * Scans one project folder. Keep the instance around: it remembers each
- * file's line count by modification time, so a rescan after an edit only
+ * file's line fingerprints by modification time, so a rescan after an edit only
  * rereads what changed.
  */
 export class Scanner {
@@ -65,9 +65,12 @@ export class Scanner {
   private pending: Promise<unknown> = Promise.resolve();
   private sessionLines = 0;
   private seed: number | null = null;
+  private readonly gitDirs: Promise<string | null>;
+  private lastGitState: string | null = null;
 
   constructor(root: string) {
     this.root = resolve(root);
+    this.gitDirs = git(this.root, ['rev-parse', '--path-format=absolute', '--absolute-git-dir', '--git-common-dir']);
   }
 
   scan(): Promise<Snapshot> {
@@ -77,7 +80,9 @@ export class Scanner {
   }
 
   private async read(): Promise<Snapshot> {
-    const paths = await listFiles(this.root);
+    const gitState = this.readGitState();
+    // An unmerged Git index can list the same path at multiple stages.
+    const paths = [...new Set(await listFiles(this.root))];
     const next = new Map<string, Cached>();
     const stats: FileStat[] = [];
 
@@ -91,18 +96,22 @@ export class Scanner {
     };
     await Promise.all(Array.from({ length: PARALLEL }, worker));
 
+    const state = await gitState;
     const name = basename(this.root);
     // Worked out once: a project does not change who it is while we watch it.
     if (this.seed === null) {
       this.seed = strHash(await projectIdentity(this.root));
-    } else {
+    } else if (state === this.lastGitState) {
       for (const [path, file] of next) {
-        this.sessionLines += Math.abs(file.loc - (this.cache.get(path)?.loc ?? 0));
+        const previous = this.cache.get(path);
+        if (file === previous) continue;
+        this.sessionLines += previous ? changedLines(previous.hashes, file.hashes) : file.hashes.length;
       }
       for (const [path, file] of this.cache) {
-        if (!next.has(path)) this.sessionLines += file.loc;
+        if (!next.has(path)) this.sessionLines += file.hashes.length;
       }
     }
+    this.lastGitState = state;
     this.cache = next;
     stats.sort((a, b) => (a.path < b.path ? -1 : 1));
     return {
@@ -114,6 +123,27 @@ export class Scanner {
     };
   }
 
+  /** Git resolves the commit even for packed refs and linked worktrees. */
+  private async readGitState(): Promise<string | null> {
+    const dirs = await this.gitDirs;
+    if (dirs === null) return null;
+    const [local, common] = dirs.split(/\r?\n/);
+    const head = await readFile(join(local, 'HEAD'), 'utf8').catch(() => null);
+    if (head === null) return null;
+    const marker = async (path: string): Promise<string | null> => {
+      const info = await stat(path).catch(() => null);
+      return info && `${info.ino}:${info.size}:${info.mtimeMs}`;
+    };
+    // A changed marker suppresses the whole interval. A normal commit also
+    // advances HEAD, but the running total from earlier scans is kept.
+    return JSON.stringify(await Promise.all([
+      head.trim(),
+      git(this.root, ['rev-parse', '--verify', 'HEAD']),
+      ...['logs/HEAD', 'ORIG_HEAD', 'MERGE_HEAD', 'rebase-merge', 'rebase-apply'].map((path) => marker(join(local, path))),
+      ...['refs/stash', 'logs/refs/stash'].map((path) => marker(join(common, path))),
+    ]));
+  }
+
   /** Line count of one file, or 0 if it is missing, too large, or binary. */
   private async measure(path: string, next: Map<string, Cached>): Promise<number> {
     const full = join(this.root, path);
@@ -123,11 +153,13 @@ export class Scanner {
       const hit = this.cache.get(path);
       if (hit !== undefined && hit.mtimeMs === s.mtimeMs && hit.size === s.size) {
         next.set(path, hit);
-        return hit.loc;
+        return hit.hashes.length;
       }
-      const loc = Math.max(0, countLines(await readFile(full)));
-      next.set(path, { mtimeMs: s.mtimeMs, size: s.size, loc });
-      return loc;
+      const contents = await readFile(full);
+      if (contents.length > MAX_FILE_BYTES) return 0;
+      const hashes = fingerprintLines(contents);
+      next.set(path, { mtimeMs: s.mtimeMs, size: s.size, hashes });
+      return hashes.length;
     } catch {
       // Deleted between listing and reading, or unreadable.
       return 0;
