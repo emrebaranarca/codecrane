@@ -22,11 +22,43 @@ const MAX_SIDE = 27;
 const MAST_X = 1;
 const MAST_Y = -5;
 
+export interface SceneRect {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+}
+
+export interface SceneFocus {
+  frame: SceneRect;
+  work: SceneRect;
+  floor?: SceneRect;
+  yard: SceneRect;
+  hook: SceneRect | null;
+  completedFloors: number;
+  crackRevision: number;
+}
+
 interface WorkPlot {
   x: number;
   y: number;
   w: number;
   d: number;
+}
+
+function projected(pb: PixelBuffer, { x, y, w, d }: WorkPlot, low: number, high: number, reach = 0): SceneRect {
+  const left = Math.max(0, Math.floor(pb.ox + 2 * (x - y - d - reach)) - 1);
+  const top = Math.max(0, Math.floor(pb.oy + x + y - high) - 1);
+  const right = Math.min(pb.w, Math.ceil(pb.ox + 2 * (x + w + reach - y)) + 2);
+  const bottom = Math.min(pb.h, Math.ceil(pb.oy + x + w + y + d + 2 * reach - low) + 2);
+  return { x: left, y: top, width: right - left, height: bottom - top };
+}
+
+function union(a: SceneRect, b: SceneRect): SceneRect {
+  const x = Math.min(a.x, b.x);
+  const y = Math.min(a.y, b.y);
+  return { x, y, width: Math.max(a.x + a.width, b.x + b.width) - x,
+    height: Math.max(a.y + a.height, b.y + b.height) - y };
 }
 
 function plotOverlaps(a: WorkPlot, b: WorkPlot): boolean {
@@ -176,9 +208,17 @@ export class Site {
   private settlementGoal = 0;
   private settlementFrom = 0;
   private pb: PixelBuffer | null = null;
+  private cameraFocus: SceneFocus | null = null;
+  private completedFloors = 0;
+  private crackRevision = 0;
   private growth: (Growth | null)[] = [];
   private settlementProgress = false;
   private settlementLayer: { key: string; paint(pb: PixelBuffer): void; scaffold: AnnexScaffold | null } | null = null;
+
+  /** Projected areas from the last frame rendered with camera tracking. */
+  focus(): SceneFocus | null {
+    return this.cameraFocus;
+  }
 
   get archetype(): ArchetypeId {
     return this.arch.id;
@@ -303,6 +343,7 @@ export class Site {
       if (Math.abs(gap) > 1e-4) {
         working = true;
         if (!this.ready(i)) return;
+        const before = Math.floor(s.built);
         const rate = Math.max(BUILD_RATE, Math.abs(gap) / 12) * this.speed;
         const step = rate * dt;
         if (Math.abs(gap) <= step) {
@@ -311,6 +352,7 @@ export class Site {
         } else {
           s.built += Math.sign(gap) * step;
         }
+        this.completedFloors += Math.max(0, Math.floor(s.built) - before);
       }
       tallest = Math.max(tallest, s.built, targets[i]);
     });
@@ -334,7 +376,7 @@ export class Site {
   }
 
   /** Override the measured scaffold progress for side-by-side previews. */
-  render(progressPreview?: number): ImageData {
+  render(progressPreview?: number, trackCamera = false): ImageData {
     const lay = this.layout();
     const land = this.settlement > 0 ? settlementPlan(lay.bounds, this.settlement, this.arch.row !== undefined) : null;
     const b = land?.bounds ?? lay.bounds;
@@ -437,15 +479,46 @@ export class Site {
     }
     for (const m of masses) drawMass(pb, m, this.arch);
     const annexProgress = annex && this.settlementProgress ? progressPreview ?? annex.progress : 0;
+    let work: (WorkPlot & { z: number }) | null = null;
     if (annex && annexProgress >= 1 / SCAFFOLD_STEPS && (!scaffold || annex.progress > scaffold.score)
       && (annex.z > 0 || (!reserved.some((p) => plotOverlaps(p, annex)) && onLand(annex) && plotVisible(annex, masses)))) {
+      work = annex;
       if (annex.z === 0) drawGroundScaffold(pb, annex, annexProgress, annex.wall);
       else drawScaffold(pb, annex, annex.z, annexProgress, annex.wall);
     } else if (scaffold) {
-      if (scaffold.lot) drawGroundScaffold(pb, scaffold.lot, scaffold.progress, scaffold.m.wall);
-      else this.paintRoofScaffold(pb, scaffold.m, scaffold.progress);
+      if (scaffold.lot) {
+        work = { ...scaffold.lot, z: 0 };
+        drawGroundScaffold(pb, scaffold.lot, scaffold.progress, scaffold.m.wall);
+      } else {
+        work = this.roofScaffold(scaffold.m);
+        drawScaffold(pb, work, work.z, scaffold.progress, scaffold.m.wall);
+      }
     }
-    drawCrane(pb, this.crane(lay, masses, top));
+    const crane = this.crane(lay, masses, top);
+    drawCrane(pb, crane);
+    if (trackCamera) {
+      const active = masses.find((m) => Math.abs(m.built - m.target) > 1e-4);
+      const tallest = masses.reduce<MassView | undefined>((a, m) => !a || m.built > a.built ? m : a, undefined);
+      const floor = active ?? tallest;
+      const floorZ = Math.ceil(floor?.built ?? 0) * FH;
+      const floorArea = floor && projected(pb, floor, floorZ - FH, floorZ + 12);
+      const yardZ = strip?.quay ? WORK_QUAY_Z : 0;
+      const yard = union(
+        projected(pb, reserved[0], yardZ, yardZ + 11),
+        projected(pb, reserved[1], yardZ, yardZ + 6),
+      );
+      this.cameraFocus = {
+        frame: { x: 0, y: 0, width: w, height: h },
+        work: work ? projected(pb, work, work.z - 4, work.z + 18, work.z > 0 ? 4 : 1)
+          : floorArea ?? yard,
+        floor: work && active ? floorArea : undefined,
+        yard,
+        hook: crane.manned ? projected(pb, { x: crane.mx, y: Math.round(crane.trolleyY), w: 2, d: 2 },
+          Math.round(crane.hookZ), Math.round(crane.hookZ) + 5) : null,
+        completedFloors: this.completedFloors,
+        crackRevision: this.crackRevision,
+      };
+    }
     return pb.image;
   }
 
@@ -566,13 +639,14 @@ export class Site {
     return null;
   }
 
-  private paintRoofScaffold(pb: PixelBuffer, m: MassView, progress: number): void {
+  private roofScaffold(m: MassView): WorkPlot & { z: number } {
     const base = m.slot === 0 && this.arch.scaffoldAtBase;
     const floor = base ? 0 : m.target - 1;
     const inset = insetAt(this.arch, m, floor);
-    drawScaffold(pb, {
+    return {
       x: m.x + inset, y: m.y + inset, w: m.w - 2 * inset, d: m.d - 2 * inset,
-    }, base ? FH : m.target * FH, progress, m.wall);
+      z: base ? FH : m.target * FH,
+    };
   }
 
   /** Metrics behind a slot. The last slot also absorbs modules that got no slot. */
@@ -819,7 +893,8 @@ export class Site {
 
   /** One crack per failing test, up to six, walking down the lower floors where they can be seen. */
   private rebuildCracks(): void {
-    this.cracks.clear();
+    const previous = this.cracks;
+    this.cracks = new Map();
     const count = Math.min(6, this.metrics.failingTests);
     const standing = this.layout(this.goal()).dims.filter((d) => d.target > 0);
     if (standing.length === 0) return;
@@ -839,6 +914,13 @@ export class Site {
       const set = this.cracks.get(d.slot) ?? new Set<number>();
       for (const p of best) set.add(crackKey(p.face, p.u, p.z));
       this.cracks.set(d.slot, set);
+    }
+    for (const [slot, pixels] of this.cracks) {
+      const old = previous.get(slot);
+      if (!old || [...pixels].some((pixel) => !old.has(pixel))) {
+        this.crackRevision++;
+        break;
+      }
     }
   }
 

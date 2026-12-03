@@ -23,3 +23,28 @@ grab.addEventListener('contextmenu', (event) => {
   event.preventDefault();
   invoke('show_menu');
 });
+
+// Wait for movement before handing off to the native drag, so taps reach the page.
+let press;
+grab.addEventListener('pointerdown', (event) => {
+  if (!event.isPrimary || event.button !== 0) return;
+  press = { id: event.pointerId, x: event.clientX, y: event.clientY };
+  grab.setPointerCapture(event.pointerId);
+});
+const moved = (event) => Math.hypot(event.clientX - press.x, event.clientY - press.y) >= 4;
+grab.addEventListener('pointermove', (event) => {
+  if (press?.id !== event.pointerId || !moved(event)) return;
+  press = undefined;
+  grab.releasePointerCapture(event.pointerId);
+  void window.__TAURI__.window.getCurrentWindow().startDragging();
+});
+grab.addEventListener('pointerup', (event) => {
+  if (press?.id !== event.pointerId) return;
+  if (!moved(event)) {
+    page.contentWindow.postMessage({ type: 'codecrane:click', x: event.clientX, y: event.clientY }, origin);
+  }
+  press = undefined;
+});
+grab.addEventListener('lostpointercapture', (event) => {
+  if (press?.id === event.pointerId) press = undefined;
+});

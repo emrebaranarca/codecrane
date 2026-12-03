@@ -90,6 +90,17 @@ atlanabilir. İşaret bırakmayan `git stash apply` ve dosya bazlı
 `git restore` el değişikliği gibi sayılabilir. Bir işlem taramayla
 çakışırsa veya iki tarama arasında izini kaybederse ayrım kesin değildir.
 
+## Yüzen pencerede çalışma kamerası
+
+Sahnenin tamamı bir sahne pikseli başına en az iki ekran pikseliyle
+sığıyorsa mevcut görünüm korunur. Yer daraldığında kamera iskeleyi veya
+yapılan katı, vinç kancasını ve teslimat alanını yakınlaştırır. Tek kadraja
+sığmayan çalışma alanları sırayla gösterilir. Proje açıldığında, bir kat
+tamamlandığında, yeni bir çatlak belirdiğinde ve belirli aralıklarla birkaç
+saniyeliğine genel görünüme dönülür. Binaya tıklamak veya dokunmak iki görünüm
+arasında geçiş yapar ve seçimi bir süre tutar. Hareket azaltma tercihinde
+geçişler animasyonsuz yapılır.
+
 ## Aşamalar
 
 - [x] **1. Çizim motoru.** Tarayıcıda sahte veriyle büyüyen izometrik pixel

@@ -8,23 +8,29 @@ const FRAME_ACTIVE = 110;
 const FRAME_IDLE = 400;
 
 /** Draw a frame into a canvas, scaled by whole pixels to fit its parent's content box. */
-export function blit(canvas: HTMLCanvasElement, frame: ImageData): void {
+export function blit(canvas: HTMLCanvasElement, frame: ImageData, box = contentSize(canvas)): void {
   if (canvas.width !== frame.width || canvas.height !== frame.height) {
     canvas.width = frame.width;
     canvas.height = frame.height;
   }
   canvas.getContext('2d')?.putImageData(frame, 0, 0);
-  const box = canvas.parentElement;
-  if (box === null) return;
-  const style = getComputedStyle(box);
-  const availW = box.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
-  const availH = box.clientHeight - parseFloat(style.paddingTop) - parseFloat(style.paddingBottom);
-  const fit = Math.min(availW / frame.width, availH / frame.height);
+  if (!box) return;
+  const fit = Math.min(box.width / frame.width, box.height / frame.height);
   // Whole device pixels keep the art crisp, so a 2x screen can also use 1.5x, 2.5x and so on.
-  const dpr = window.devicePixelRatio || 1;
-  const scale = fit * dpr >= 1 ? Math.floor(fit * dpr) / dpr : fit;
+  const scale = fit * box.dpr >= 1 ? Math.floor(fit * box.dpr) / box.dpr : fit;
   canvas.style.width = `${frame.width * scale}px`;
   canvas.style.height = `${frame.height * scale}px`;
+}
+
+export function contentSize(canvas: HTMLCanvasElement) {
+  const box = canvas.parentElement;
+  if (box === null) return null;
+  const style = getComputedStyle(box);
+  return {
+    width: box.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight),
+    height: box.clientHeight - parseFloat(style.paddingTop) - parseFloat(style.paddingBottom),
+    dpr: window.devicePixelRatio || 1,
+  };
 }
 
 export interface LoopOptions {
@@ -34,6 +40,7 @@ export interface LoopOptions {
   onTick?(now: number): void;
   /** Runs for each frame that is actually drawn. */
   onFrame(frame: ImageData, site: Site): void;
+  trackCamera?: boolean;
 }
 
 /**
@@ -53,7 +60,7 @@ export function startLoop(opts: LoopOptions): void {
     const interval = site.busy ? FRAME_BUSY : site.agentActive ? FRAME_ACTIVE : FRAME_IDLE;
     if (!document.hidden && now - lastDraw >= interval) {
       lastDraw = now;
-      opts.onFrame(site.render(), site);
+      opts.onFrame(site.render(undefined, opts.trackCamera), site);
     }
     requestAnimationFrame(tick);
   };

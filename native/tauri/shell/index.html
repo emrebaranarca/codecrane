@@ -9,12 +9,12 @@
       html, body { margin: 0; height: 100%; background: transparent; overflow: hidden; }
       #page { position: fixed; inset: 0; width: 100%; height: 100%; border: 0; background: transparent; }
       /* Sits over the page: a drag moves the window, a right-click opens the menu. */
-      #grab { position: fixed; inset: 0; }
+      #grab { position: fixed; inset: 0; touch-action: none; }
     </style>
   </head>
   <body>
     <iframe id="page" title="CodeCrane"></iframe>
-    <div id="grab" data-tauri-drag-region></div>
+    <div id="grab"></div>
     <script src="shell.js"></script>
   </body>
 </html>

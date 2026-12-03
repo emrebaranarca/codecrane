@@ -132,8 +132,31 @@ final class Panel: NSPanel {
 
 /// Sits on top of the page. A drag moves the window; a right-click opens the menu.
 final class DragView: NSView {
+    var click: ((CGPoint) -> Void)?
+    private var press: NSEvent?
+
     override func mouseDown(with event: NSEvent) {
-        window?.performDrag(with: event)
+        press = event
+    }
+
+    override func mouseDragged(with event: NSEvent) {
+        guard let press, moved(from: press, to: event) else { return }
+        self.press = nil
+        window?.performDrag(with: press)
+    }
+
+    override func mouseUp(with event: NSEvent) {
+        guard let press else { return }
+        self.press = nil
+        if !moved(from: press, to: event) {
+            let point = convert(event.locationInWindow, from: nil)
+            click?(CGPoint(x: point.x, y: bounds.height - point.y))
+        }
+    }
+
+    private func moved(from: NSEvent, to: NSEvent) -> Bool {
+        hypot(to.locationInWindow.x - from.locationInWindow.x,
+              to.locationInWindow.y - from.locationInWindow.y) >= 4
     }
 
     override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
@@ -194,6 +217,11 @@ final class App: NSObject, NSApplicationDelegate, WKNavigationDelegate, NSWindow
         let drag = DragView(frame: content.bounds)
         drag.autoresizingMask = [.width, .height]
         drag.menu = buildMenu()
+        drag.click = { [weak self] point in
+            self?.web.evaluateJavaScript(
+                "window.dispatchEvent(new CustomEvent('codecrane:click', {detail:{x:\(point.x),y:\(point.y)}}))"
+            )
+        }
         content.addSubview(drag)
 
         panel.contentView = content

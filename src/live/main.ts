@@ -4,6 +4,7 @@ import type { SiteState } from '../core/server';
 import { ARCHETYPES } from '../site/arch';
 import { Site } from '../site/site';
 import { blit, startLoop } from '../ui/loop';
+import { WindowCamera } from '../ui/window-camera';
 
 const el = <T extends HTMLElement>(id: string): T => document.getElementById(id) as T;
 
@@ -14,6 +15,33 @@ if (new URLSearchParams(location.search).get('view') === 'window') {
 
 const site = new Site();
 const canvas = el<HTMLCanvasElement>('view');
+const camera = document.body.dataset.view === 'window' ? new WindowCamera(canvas) : null;
+
+let lastFocus: ReturnType<Site['focus']> = null;
+
+function draw(frame: ImageData): void {
+  const focus = camera && site.focus();
+  if (focus) {
+    if (!lastFocus || focus.completedFloors > lastFocus.completedFloors || focus.crackRevision > lastFocus.crackRevision) {
+      camera.overview();
+    }
+    lastFocus = focus;
+    camera.draw(frame, focus);
+  } else {
+    blit(canvas, frame);
+  }
+}
+
+// The native drag overlay forwards a stationary release in viewport coordinates.
+window.addEventListener('message', (event) => {
+  if (event.source !== window.parent || window.parent === window) return;
+  const { type, x, y } = event.data ?? {};
+  if (type === 'codecrane:click' && Number.isFinite(x) && Number.isFinite(y)) camera?.click(x, y);
+});
+window.addEventListener('codecrane:click', (event) => {
+  const { x, y } = (event as CustomEvent<{ x: number; y: number }>).detail;
+  camera?.click(x, y);
+});
 
 /** A window that frames this page cannot look inside it, so say when a frame is up. */
 function announce(): void {
@@ -32,7 +60,7 @@ function apply(state: SiteState): void {
     site.settle();
     ready = true;
     // Draw now instead of waiting for the next animation tick, which a background window may delay.
-    blit(canvas, site.render());
+    draw(site.render(undefined, !!camera));
     announce();
   }
   document.title = `${state.name} — CodeCrane`;
@@ -59,9 +87,10 @@ source.onerror = () => {
 
 startLoop({
   site: () => site,
+  trackCamera: !!camera,
   onFrame: (frame) => {
     if (!ready) return;
-    blit(canvas, frame);
+    draw(frame);
     el('caption').dataset.busy = String(site.busy);
     announce();
   },
