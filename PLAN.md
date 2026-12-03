@@ -47,6 +47,17 @@ Paket ve komut adı: `codecrane` (`npx codecrane`).
 | Agent o an yazıyor | Vinç çalışıyor, kat örülüyor |
 | Kod silindi | Kat sökülüyor |
 
+## Büyük projelerde ölçek
+
+5.000 satıra kadar mevcut bina görünümü korunur. Üstünde şantiye avlusu,
+30.000 satırda ek binalı yerleşke, 250.000 satırda küçük bir mahalle başlar.
+Yerleşim yaklaşık 1 milyon satıra kadar sokaklar ve beş kata varan ek
+yapılarla yoğunlaşır. Dosya yoğunluğu komşu
+eşikler arasındaki ilerlemeyi etkiler. Ek yapıların rengi ve ayrıntıları
+projenin parmak izinden gelir, katlar inşa edilir ve sökülür. Baraj ve
+köprüde ek yapılar suyun önündeki rıhtımın iki yanına dizilir. Zemin 264 piksel
+genişliği aşmaz. Ana bina ile vincin kendi ölçeği korunur.
+
 ## Aşamalar
 
 - [x] **1. Çizim motoru.** Tarayıcıda sahte veriyle büyüyen izometrik pixel

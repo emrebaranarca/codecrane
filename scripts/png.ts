@@ -25,7 +25,7 @@ function chunk(type: string, data: Uint8Array): Buffer {
 }
 
 /** Writes RGB pixels as a PNG, each one drawn `scale` pixels wide and high. */
-function png(width: number, height: number, rgb: Uint8Array, scale: number): Buffer {
+export function png(width: number, height: number, rgb: Uint8Array, scale: number): Buffer {
   const rows: Buffer[] = [];
   for (let y = 0; y < height; y++) {
     const row = Buffer.alloc(1 + width * scale * 3);

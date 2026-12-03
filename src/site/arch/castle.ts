@@ -159,6 +159,20 @@ export const castle: Archetype = {
     }
   },
 
+  annex: {
+    roof(pb, m, z) {
+      const x1 = m.x + m.w;
+      const y1 = m.y + m.d;
+      pb.left(m.x, x1, y1, z, z + 4, battlement(shade(m.wall, L.left)));
+      pb.right(x1, m.y, y1, z, z + 4, battlement(shade(m.wall, L.right)));
+      pb.top(m.x, x1, m.y, y1, z + 2, shade(m.wall, 0.78));
+      if (m.traits.unit(K.wingRoof, m.seed) < 0.7) {
+        const roof = ROOFS[m.traits.pick(K.roofColor, ROOFS.length)];
+        pyramid(pb, m.x + 1, m.y + 1, z + 2, m.w - 2, m.d - 2, roof, 2);
+      }
+    },
+  },
+
   ground(pb, s) {
     const b = s.built;
     // A moat two cells wide, hugging the walls.

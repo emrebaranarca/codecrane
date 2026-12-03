@@ -44,6 +44,8 @@ export type Footing = Pick<MassView, 'slot' | 'w' | 'd' | 'target'>;
 /** Everything around the buildings. */
 export interface Scene {
   bounds: Rect;
+  /** A shared settlement quay occupies the front edge of this row. */
+  settlementQuay?: boolean;
   /** Side length of the main building. */
   tw: number;
   pile: { x: number; y: number };
@@ -92,6 +94,8 @@ export interface Archetype {
   /** Whatever stands out from a finished floor: eaves, buttresses. z is the foot of the floor. */
   trim?(pb: PixelBuffer, m: MassView, floor: number, z: number): void;
   roof(pb: PixelBuffer, m: MassView, z: number): void;
+  /** Compact annex finishes. Omitted callbacks use the shared shopfront and roof. */
+  annex?: Partial<Pick<Archetype, 'facade' | 'roof'>>;
   ground(pb: PixelBuffer, s: Scene, pads: Rect[]): void;
   props(pb: PixelBuffer, s: Scene): void;
 }

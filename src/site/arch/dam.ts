@@ -209,7 +209,8 @@ export const dam: Archetype = {
     // A barge under the crane, and the keeper's hut on the bank.
     pb.box(s.pile.x - 1, s.pile.y - 1, 0, 7, 5, 1, shade(C.soil, 1.2), shade(C.soilDark, L.left), shade(C.soilDark, L.right));
     drawCrates(pb, s.pile.x, s.pile.y);
-    if (right - s.tw >= 6) drawHut(pb, right - 3, s.built.y1 + 6, [C.white, C.sand, C.sky][t.pick(K.snow, 3)]);
+    if (right - s.tw >= 6) drawHut(pb, right - 3, s.built.y1 + (s.settlementQuay ? 5 : 6), [C.white, C.sand, C.sky][t.pick(K.snow, 3)]);
+    if (s.settlementQuay) return;
     for (let i = 0, x = b.x0 + 1; x < b.x1 - 3; i++, x += 5) {
       if (x + 3 >= -1 && x <= s.tw + 1) continue;
       if (x + 4 > right - 4 && x < right + 1) continue;

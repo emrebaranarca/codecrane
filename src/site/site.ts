@@ -6,8 +6,9 @@ import { COUNTER_JIB, type CraneView, drawCrane } from './draw-crane';
 import { type Rect, SOIL } from './draw-ground';
 import { crackKey } from './crack';
 import { drawMass, insetAt } from './draw-mass';
-import { type ModuleMetrics, type ProjectMetrics, floorsFor, footprintFor } from './model';
+import { type ModuleMetrics, type ProjectMetrics, floorsFor, footprintFor, settlementScale } from './model';
 import { type Style, overridesFor } from './catalog';
+import { drawSettlement, settlementClearance, settlementPlan } from './settlement';
 import { type Traits, choose, traitsFor } from './traits';
 
 /** The main building plus up to four wings. Further modules fold into the last wing. */
@@ -124,6 +125,7 @@ export class Site {
 
   private retrait(): void {
     this.traits = traitsFor(this.seedValue, overridesFor(this.arch.id, this.styleValue));
+    this.settlementLayer = null;
   }
 
   private arch: Archetype = ARCHETYPES.tower;
@@ -137,7 +139,11 @@ export class Site {
   private stepIn = STEP_TIME;
   private cycle = 0;
   private working = false;
+  private settlement = 0;
+  private settlementGoal = 0;
+  private settlementFrom = 0;
   private pb: PixelBuffer | null = null;
+  private settlementLayer: { key: string; paint(pb: PixelBuffer): void } | null = null;
 
   get archetype(): ArchetypeId {
     return this.arch.id;
@@ -153,6 +159,18 @@ export class Site {
 
   setMetrics(m: ProjectMetrics): void {
     this.metrics = m;
+    let lines = 0;
+    let files = 0;
+    for (const module of m.modules) {
+      if (module.loc <= 0) continue;
+      lines += module.loc;
+      files += module.files;
+    }
+    const scale = settlementScale(lines, files);
+    if (scale !== this.settlementGoal) {
+      this.settlementFrom = this.settlement;
+      this.settlementGoal = scale;
+    }
     // A module keeps its slot while it has code, so buildings never swap places.
     // A slot whose module is gone and whose building is fully down can be reused.
     const alive = new Set(m.modules.filter((x) => x.loc > 0).map((x) => x.name));
@@ -172,6 +190,7 @@ export class Site {
   /** Jump straight to the finished state, with no construction animation. */
   settle(): void {
     this.plan = this.goal();
+    this.settlement = this.settlementGoal;
     const targets = this.layout().targets;
     let tallest = 0;
     this.slots.forEach((s, i) => {
@@ -199,7 +218,7 @@ export class Site {
 
   /** True while any floor is going up or coming down. */
   get busy(): boolean {
-    return this.working || this.cycle > 0 || this.widening;
+    return this.working || this.cycle > 0 || this.widening || this.settlement !== this.settlementGoal;
   }
 
   /** True while the footprint is on its way to another size. */
@@ -251,6 +270,12 @@ export class Site {
       }
       tallest = Math.max(tallest, s.built, targets[i]);
     });
+    const gap = this.settlementGoal - this.settlement;
+    if (gap !== 0) {
+      working = true;
+      const step = dt * this.speed / 12;
+      this.settlement = Math.abs(gap) <= step ? this.settlementGoal : this.settlement + Math.sign(gap) * step;
+    }
     this.working = working;
 
     // The crane finishes its trip before it parks.
@@ -265,13 +290,14 @@ export class Site {
 
   render(): ImageData {
     const lay = this.layout();
-    const b = lay.bounds;
+    const land = this.settlement > 0 ? settlementPlan(lay.bounds, this.settlement, this.arch.row !== undefined) : null;
+    const b = land?.bounds ?? lay.bounds;
     const top = Math.round(this.craneTop);
 
     const margin = 3;
     const pMin = 2 * (b.x0 - b.y1);
     const pMax = 2 * (b.x1 - b.y0);
-    const rowTop = b.x0 + b.y0 - (top + 16);
+    const rowTop = b.x0 + b.y0 - (Math.max(top, this.settlement > 0 ? settlementClearance : 0) + 16);
     const rowBottom = b.x1 + b.y1 + SOIL;
     const w = pMax - pMin + 2 * margin;
     const h = Math.ceil((rowBottom - rowTop + 2 * margin) / 8) * 8;
@@ -286,7 +312,8 @@ export class Site {
 
     const masses = this.views(lay);
     const scene: Scene = {
-      bounds: b,
+      bounds: lay.bounds,
+      settlementQuay: land?.quay,
       tw: lay.tw,
       pile: { x: lay.mastX - 1, y: lay.pileY },
       hut: lay.hut,
@@ -311,9 +338,32 @@ export class Site {
     }));
     this.arch.ground(pb, scene, pads);
     this.arch.props(pb, scene);
+    if (land && (land.front > 0 || land.side > 0)) this.paintSettlement(pb, scene, land);
+    else this.settlementLayer = null;
     for (const m of masses) drawMass(pb, m, this.arch);
     drawCrane(pb, this.crane(lay, masses, top));
     return pb.image;
+  }
+
+  private paintSettlement(pb: PixelBuffer, scene: Scene, land: ReturnType<typeof settlementPlan>): void {
+    if (this.settlement !== this.settlementGoal) {
+      this.settlementLayer = null;
+      drawSettlement(pb, scene, this.arch, this.settlement, land, this.walls(), this.settlementFrom, this.settlementGoal);
+      return;
+    }
+
+    // Refresh lighting and roof details on the same clock as the windows.
+    const tick = Math.floor(this.time / 4);
+    const b = scene.bounds;
+    const key = [this.arch.id, this.seed, b.x0, b.y0, b.x1, b.y1, this.settlement, scene.masses[0]?.target, scene.active, tick].join(':');
+    if (this.settlementLayer?.key !== key) {
+      const layer = new PixelBuffer(pb.w, pb.h);
+      layer.ox = pb.ox;
+      layer.oy = pb.oy;
+      drawSettlement(layer, { ...scene, time: tick * 4 }, this.arch, this.settlement, land, this.walls(), this.settlement, this.settlement);
+      this.settlementLayer = { key, paint: layer.layer() };
+    }
+    this.settlementLayer.paint(pb);
   }
 
   /** Metrics behind a slot. The last slot also absorbs modules that got no slot. */

@@ -51,7 +51,7 @@ function sawtooth(pb: PixelBuffer, m: MassView, z: number): void {
   const profile = shade(m.wall, L.left);
   const [sheet, ridge] = ROOFS[t.pick(K.roofColor, ROOFS.length)];
   for (let bay = 0; bay < m.w / 3; bay++) {
-    for (let k = 0; k < 3; k++) {
+    for (let k = 0; k < 3 && bay * 3 + k < m.w; k++) {
       pb.box(
         m.x + bay * 3 + k,
         m.y,

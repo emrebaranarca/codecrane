@@ -134,3 +134,21 @@ tests can be seen. Never change a test to make it pass.
 
 Which checks you ran and what they printed, what you changed after looking at
 the picture, and what you are not happy with.
+
+## Large projects
+
+The engine extends the plot with a settlement once the project passes 5,000
+lines. Your ground and prop hooks still receive the original bounds and
+building masses. Row kinds get a quay in front of their row.
+
+Annexes use the wing façade and roof on compact boxes. The engine adds
+glazing to open or blank walls, and uses a simple roof in the sampled roof
+color if the wing roof is too large or leaves the box open. The engine skips
+the kind's inset, shape, trim, ground and prop hooks for the annex itself.
+
+Use the optional `annex.facade` or `annex.roof` if a wing finish needs a
+different treatment at this scale. Castle supplies compact battlements,
+and bridge puts pitched roofs on its waterfront buildings. An annex has a
+wing slot number (1 to 4), sides of 3 to 6 whole units and up to five floors.
+Keep an annex roof within its footprint and at most 16 pixels above its
+last floor. Row props can use `s.settlementQuay` to leave the front edge clear.

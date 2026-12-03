@@ -63,6 +63,43 @@ export class PixelBuffer {
     this.zb.fill(-Infinity);
   }
 
+  /** Reuse a finished layer, including its depth. Only scan its painted runs on later frames. */
+  layer(): (target: PixelBuffer) => void {
+    const runs: { x: number; y: number; start: number; end: number }[] = [];
+    for (let y = 0; y < this.h; y++) {
+      const row = y * this.w;
+      let x = 0;
+      while (x < this.w) {
+        if (this.px[row + x] === 0) {
+          x++;
+          continue;
+        }
+        const start = x++;
+        while (x < this.w && this.px[row + x] !== 0) x++;
+        runs.push({ x: start, y, start: row + start, end: row + x });
+      }
+    }
+    return (target) => {
+      const dx = target.ox - this.ox;
+      const dy = target.oy - this.oy;
+      for (const run of runs) {
+        const x = run.x + dx;
+        const y = run.y + dy;
+        if (y < 0 || y >= target.h) continue;
+        const first = Math.max(run.start, run.start - x);
+        const end = Math.min(run.end, run.start + target.w - x);
+        const shift = y * target.w + x - run.start;
+        for (let i = first; i < end; i++) {
+          const dest = i + shift;
+          const z = this.zb[i];
+          if (z < target.zb[dest]) continue;
+          target.zb[dest] = z;
+          target.px[dest] = this.px[i];
+        }
+      }
+    };
+  }
+
   private put(sx: number, sy: number, depth: number, c: number): void {
     if (c === SKIP || sx < 0 || sy < 0 || sx >= this.w || sy >= this.h) return;
     const i = sy * this.w + sx;

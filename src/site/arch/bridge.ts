@@ -5,7 +5,7 @@ import { CATALOG, inOrder } from '../catalog';
 import { drawGround, grass, soilSide } from '../draw-ground';
 import { drawBush, drawCrates, drawTree } from '../draw-props';
 import { C, L } from '../palette';
-import { masonry, water, waterSide } from '../shapes';
+import { masonry, pyramid, water, waterSide } from '../shapes';
 import { K } from '../traits';
 
 const paints = (...colors: string[]): Color[] => colors.map(hex);
@@ -126,6 +126,15 @@ export const bridge: Archetype = {
     pb.point(x + w / 2, y + d - 1, z + 2, C.dusk);
   },
 
+  annex: {
+    roof(pb, m, z) {
+      const roof = shade(m.wall, 0.75);
+      const rim = shade(m.wall, 1.18);
+      pb.box(m.x, m.y, z, m.w, m.d, 1, rim, shade(rim, L.left), shade(rim, L.right));
+      pyramid(pb, m.x, m.y, z + 1, m.w, m.d, roof, 2);
+    },
+  },
+
   ground(pb, s) {
     const b = s.bounds;
     const bank = (x: number): boolean => x < b.x0 + BANK || x >= b.x1 - BANK;
@@ -169,13 +178,14 @@ export const bridge: Archetype = {
     // Greenery on the banks, a barge under the crane, and a sail on the river.
     const spots: [number, number][] = [[b.x0, b.y1 - 5], [b.x1 - 4, b.y1 - 5], [b.x0, b.y0 + 2], [b.x1 - 4, b.y0 + 3]];
     spots.forEach(([x, y], i) => {
+      if (s.settlementQuay && i < 2) return;
       const roll = t.unit(K.trees, i);
       if (roll < 0.65) drawTree(pb, x, y);
       else if (roll < 0.85) drawBush(pb, x + 1, y + 1);
     });
     pb.box(s.pile.x - 1, s.pile.y - 1, 0, 7, 5, 1, shade(C.soil, 1.2), shade(C.soilDark, L.left), shade(C.soilDark, L.right));
     drawCrates(pb, s.pile.x, s.pile.y);
-    if (t.chance(K.extras, 0.75)) sailboat(pb, b.x1 - BANK - 5, b.y1 - 6, [C.white, C.sand, C.red][t.pick(K.snow, 3)]);
+    if (t.chance(K.extras, 0.75)) sailboat(pb, b.x1 - BANK - 5, b.y1 - (s.settlementQuay ? 8 : 6), [C.white, C.sand, C.red][t.pick(K.snow, 3)]);
   },
 };
 

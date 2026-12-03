@@ -11,11 +11,14 @@ coding agent write code.
 
 - Write code and a floor goes up, wall by wall, with a tower crane hauling the material.
 - Delete code and floors come down.
+- Keep going and the site around it grows: a yard past 5,000 lines, a compound past 30,000, a small district on the way to a million.
 - Break a test and a crack runs down the facade.
 - Each project gets the building that fits it: an office tower, a mountain lodge, a factory, a stack of prefab containers, a castle, a library, a data center, a lighthouse, a pagoda, a windmill, a dam, a bridge, a market hall, an observatory, a launch pad, a theater, a fun fair, a train station, a giant robot, a botanical garden, an airship port, a container port, a volcano with a secret lab, a clock tower, a crystal mine, a treehouse village, an ancient dig or a giant jukebox.
 - No two projects look alike. A project's own fingerprint picks its colors, windows, roof and surroundings, and it always gets the same building back.
 
 ![One of each of the twenty-eight kinds of building](docs/buildings.png)
+
+![The same four kinds at a thousand, ten thousand, a hundred thousand and a million lines](docs/scale.png)
 
 It stays with you for as long as the session runs, and picks up where it left off the next day.
 
@@ -253,6 +256,7 @@ npm run dev              # the renderer demo, with fake data (and /gallery.html)
 npm run live             # run from source against this folder
 npm test                 # unit tests
 node scripts/render-buildings.ts   # draw docs/buildings.png
+node scripts/render-scale.ts docs/scale.png tower castle lighthouse funfair   # draw docs/scale.png
 npm run build:window     # the macOS window (Swift)
 npm run build:window:tauri   # the Windows and Linux window (Rust, Tauri)
 npm run test:window      # the window checks itself on screen
