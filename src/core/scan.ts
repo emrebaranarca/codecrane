@@ -1,8 +1,8 @@
 // Reads a project folder into the metrics the renderer draws.
 
 import { execFile } from 'node:child_process';
-import { readFile, stat } from 'node:fs/promises';
-import { basename, join, resolve } from 'node:path';
+import { open, readFile, stat } from 'node:fs/promises';
+import { basename, join, resolve, sep } from 'node:path';
 import { strHash } from '../engine/hash.ts';
 import type { ProjectMetrics } from '../site/model.ts';
 import { listFiles } from './files.ts';
@@ -13,15 +13,69 @@ import { type FileStat, groupModules } from './modules.ts';
 export const MAX_FILE_BYTES = 512 * 1024;
 /** Files read at once. */
 const PARALLEL = 24;
+const MAX_GIT_PATHS = 128;
+const STASH_ENTRIES = 8;
 
 /** Trimmed output from a git command run in `root`, or null if it fails. */
-function git(root: string, args: string[]): Promise<string | null> {
+function git(root: string, args: string[], input?: string): Promise<string | null> {
   return new Promise((resolve) => {
-    execFile('git', ['-C', root, ...args], { windowsHide: true, env: { ...process.env, GIT_NO_LAZY_FETCH: '1', GIT_ALLOW_PROTOCOL: '' } }, (err, stdout) => {
+    const child = execFile('git', ['-C', root, ...args], {
+      windowsHide: true, timeout: 1500,
+      env: { ...process.env, GIT_NO_LAZY_FETCH: '1', GIT_ALLOW_PROTOCOL: '' },
+    }, (err, stdout) => {
       const line = err ? '' : stdout.trim();
       resolve(line === '' ? null : line);
     });
+    child.stdin?.on('error', () => {}); // The command can exit before reading all its input.
+    child.stdin?.end(input);
   });
+}
+
+/** Read only the tail of the shared stash reflog, newest entries last. */
+async function recentStashes(common: string): Promise<string[]> {
+  try {
+    const log = await open(join(common, 'logs', 'refs', 'stash'));
+    try {
+      const { size } = await log.stat();
+      const tail = Buffer.alloc(Math.min(size, 16 * 1024));
+      const { bytesRead } = await log.read(tail, 0, tail.length, size - tail.length);
+      const lines = tail.toString('utf8', 0, bytesRead).split('\n');
+      if (size > tail.length) lines.shift(); // The first record may be partial.
+      return lines.flatMap((line) => {
+        const id = /^[0-9a-f]+ ([0-9a-f]{40}|[0-9a-f]{64}) /.exec(line)?.[1];
+        return id ? [id] : [];
+      }).slice(-STASH_ENTRIES);
+    } finally {
+      await log.close();
+    }
+  } catch {
+    return [];
+  }
+}
+
+/** Match current contents against Git's index, HEAD and recent stash trees. */
+async function gitCopies(root: string, common: string, paths: string[]): Promise<Set<string>> {
+  // Both Git batch commands take one path per line.
+  const candidates = /[\r\n]/.test(root) ? [] : paths.filter((path) => !/[\r\n]/.test(path));
+  const matches = new Set<string>();
+  if (candidates.length === 0) return matches;
+  const recent = await recentStashes(common);
+  const stashes = recent.length ? recent : ['refs/stash'];
+  const sources = ['', 'HEAD', ...stashes, ...stashes.map((stash) => `${stash}^3`)];
+  const [worktree, objects] = await Promise.all([
+    git(root, ['hash-object', '--stdin-paths'], candidates.map((path) => join(root, path).split(sep).join('/')).join('\n') + '\n'),
+    git(root, ['cat-file', '--batch-check=%(objectname) %(objecttype)'],
+      candidates.flatMap((path) => sources.map((source) => `${source}:./${path}`)).join('\n') + '\n'),
+  ]);
+  if (!worktree || !objects) return matches;
+  const hashes = worktree.split(/\r?\n/);
+  const replies = objects.split(/\r?\n/);
+  if (hashes.length !== candidates.length || replies.length !== candidates.length * sources.length) return matches;
+  for (const [i, path] of candidates.entries()) {
+    const start = i * sources.length;
+    if (replies.slice(start, start + sources.length).includes(`${hashes[i]} blob`)) matches.add(path);
+  }
+  return matches;
 }
 
 /**
@@ -102,13 +156,29 @@ export class Scanner {
     if (this.seed === null) {
       this.seed = strHash(await projectIdentity(this.root));
     } else if (state === this.lastGitState) {
+      const edits = new Map<string, number>();
+      let removedFiles = 0;
+      let removedLines = 0;
       for (const [path, file] of next) {
         const previous = this.cache.get(path);
         if (file === previous) continue;
-        this.sessionLines += previous ? changedLines(previous.hashes, file.hashes) : file.hashes.length;
+        const lines = previous ? changedLines(previous.hashes, file.hashes) : file.hashes.length;
+        if (lines) edits.set(path, lines);
       }
       for (const [path, file] of this.cache) {
-        if (!next.has(path)) this.sessionLines += file.hashes.length;
+        if (!next.has(path) && file.hashes.length) {
+          removedFiles++;
+          removedLines += file.hashes.length;
+        }
+      }
+      const common = (await this.gitDirs)?.split(/\r?\n/)[1];
+      if (!common || state === null || edits.size + removedFiles <= MAX_GIT_PATHS) {
+        const copies = common && state !== null && edits.size
+          ? await gitCopies(this.root, common, [...edits.keys()]) : new Set<string>();
+        for (const [path, lines] of edits) {
+          if (!copies.has(path)) this.sessionLines += lines;
+        }
+        this.sessionLines += removedLines;
       }
     }
     this.lastGitState = state;

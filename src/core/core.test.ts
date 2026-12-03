@@ -324,7 +324,7 @@ describe('floating window', () => {
 describe('a project in git', () => {
   const run = (cwd: string, ...args: string[]): Promise<void> =>
     new Promise((resolve, reject) => {
-      execFile('git', ['-C', cwd, ...args], (err) => (err ? reject(err) : resolve()));
+      execFile('git', ['-C', cwd, ...args], { windowsHide: true }, (err) => (err ? reject(err) : resolve()));
     });
   let base = '';
   before(async () => {
@@ -396,6 +396,56 @@ describe('a project in git', () => {
     await scan(4, 4);
     await writeFile(file, 'edited\nbranch\nwork\nstashed\nmore\n');
     await scan(5, 5);
+  });
+
+  test('skips exact stash and restore contents while counting ordinary edits', async () => {
+    const repo = join(base, 'copies');
+    const folder = join(repo, 'sub folder');
+    await mkdir(folder, { recursive: true });
+    const git = (...args: string[]) => run(repo, ...args);
+    const put = (contents: string) => writeFile(join(folder, 'main file.ts'), contents);
+    const path = 'sub folder/main file.ts';
+    await git('init', '-q');
+    await git('config', 'core.autocrlf', 'true');
+    await put('head\n');
+    await git('add', path);
+    await git('-c', 'user.name=t', '-c', 'user.email=t@example.com', 'commit', '-qm', 'initial');
+    await put('stashed\nsecond\n');
+    await git('stash', 'push', '-q');
+    // Test project-relative Git lookups and a stash other than the newest one.
+    await put('newer stash\n');
+    await git('stash', 'push', '-q');
+    const scanner = new Scanner(folder);
+    const scan = async (loc: number, sessionLines: number) => {
+      const snapshot = await scanner.scan();
+      assert.equal(snapshot.loc, loc);
+      assert.equal(snapshot.metrics.sessionLines, sessionLines);
+    };
+    await scan(1, 0);
+    await git('stash', 'apply', '-q', 'stash@{1}');
+    await scan(2, 0);
+    await git('restore', '--', path);
+    await scan(1, 0);
+    await put('staged\nnew\nline\n');
+    await scan(3, 4);
+    await git('add', path);
+    await put('staged\nnew\nline\nunstaged\n');
+    await scan(4, 5);
+    await git('checkout', '--', path);
+    await scan(3, 5);
+    await git('restore', '--staged', '--worktree', '--', path);
+    await scan(1, 5);
+    await put('typed after restore\nextra\n');
+    await scan(2, 8);
+
+    await git('add', path);
+    await git('-c', 'user.name=t', '-c', 'user.email=t@example.com', 'commit', '-qm', 'conflicting edit');
+    await scan(2, 8);
+    await assert.rejects(git('stash', 'apply', '-q', 'stash@{1}'));
+    const conflict = await scanner.scan();
+    assert.equal(conflict.files, 1);
+    assert(conflict.loc > 2);
+    assert((conflict.metrics.sessionLines ?? 0) > 8);
   });
 
   test('a folder inside a repository is a project of its own', async () => {

@@ -48,45 +48,51 @@ class Blobs {
     this.pending = this.pending.length ? Buffer.concat([this.pending, next.value]) : next.value;
   }
 
-  async count(id: string, size: number): Promise<number> {
-    this.child.stdin.write(id + '\n');
-    let newline = this.pending.indexOf(10);
-    while (newline < 0) {
-      await this.fill();
-      newline = this.pending.indexOf(10);
-    }
-    if (this.pending.toString('ascii', 0, newline) !== `${id} blob ${size}`) {
-      throw new Error(`Git could not read blob ${id}.`);
-    }
-    this.pending = this.pending.subarray(newline + 1);
-    // Keep the common one-chunk reply zero-copy. Large blobs are copied at most once.
-    let body = this.pending.subarray(0, size);
-    if (body.length < size) {
-      const initial = body;
-      body = this.body.subarray(0, size);
-      initial.copy(body);
-      let written = initial.length;
-      this.pending = this.pending.subarray(written);
-      while (written < size) {
-        if (this.pending.length === 0) await this.fill();
-        const take = Math.min(this.pending.length, size - written);
-        this.pending.copy(body, written, 0, take);
-        written += take;
-        this.pending = this.pending.subarray(take);
+  async load(missing: Map<string, number>): Promise<void> {
+    if (!missing.size) return;
+    // Queue requests before reading so one pipe chunk can carry multiple replies.
+    this.child.stdin.write([...missing.keys()].join('\n') + '\n');
+    for (const [id, size] of missing) {
+      let newline = this.pending.indexOf(10);
+      while (newline < 0) {
+        await this.fill();
+        newline = this.pending.indexOf(10);
       }
-    } else {
-      this.pending = this.pending.subarray(size);
+      const header = this.pending.toString('ascii', 0, newline);
+      if (header !== `${id} blob ${size}`) {
+        throw new Error(`Git could not read blob ${id}.`);
+      }
+      this.pending = this.pending.subarray(newline + 1);
+      // Keep the common one-chunk reply zero-copy. Large blobs are copied at most once.
+      let body = this.pending.subarray(0, size);
+      if (body.length < size) {
+        const initial = body;
+        body = this.body.subarray(0, size);
+        initial.copy(body);
+        let written = initial.length;
+        this.pending = this.pending.subarray(written);
+        while (written < size) {
+          if (this.pending.length === 0) await this.fill();
+          const take = Math.min(this.pending.length, size - written);
+          this.pending.copy(body, written, 0, take);
+          written += take;
+          this.pending = this.pending.subarray(take);
+        }
+      } else {
+        this.pending = this.pending.subarray(size);
+      }
+      if (this.pending.length === 0) await this.fill();
+      this.pending = this.pending.subarray(1);
+      const loc = countLines(body);
+      // The requested id can be a slice into an entire ls-tree result.
+      this.counts.set(header.slice(0, id.length), loc);
+      this.reads++;
     }
-    if (this.pending.length === 0) await this.fill();
-    this.pending = this.pending.subarray(1);
-    const loc = countLines(body);
-    this.counts.set(id, loc);
-    this.reads++;
-    return loc;
   }
 
   async close(): Promise<void> {
     this.child.stdin.end();
+    this.child.stdout.destroy();
     await this.done;
   }
 }
@@ -139,10 +145,10 @@ export async function readHistory(root: string, progress: (message: string) => v
   const frames: Keyframe[] = [];
   const blobs = new Blobs(root);
   const open = new Set<string>();
-  let cacheHits = 0;
+  let countedFiles = 0;
   try {
     // Determine the layout from HEAD before walking the earlier samples.
-    let headNames = new Set<string>();
+    const headNames = new Map<string, string>();
     for (let read = 0; read < count; read++) {
       const i = read === 0 ? count - 1 : read - 1;
       const commitIndex = indices[i];
@@ -150,32 +156,55 @@ export async function readHistory(root: string, progress: (message: string) => v
       const tree = await git(root, [
         'ls-tree', '-r', '-l', '-z', '--full-tree', commit, '--', ...(prefix ? [`:(literal)${prefix}`] : []),
       ]);
-      const stats: FileStat[] = [];
+      const files: { path: string; id: string }[] = [];
+      const missing = new Map<string, number>();
       let start = 0;
       while (start < tree.length) {
         const end = tree.indexOf('\0', start);
-        const tab = tree.indexOf('\t', start);
-        const path = tree.slice(tab + 1 + prefix.length, end);
-        const [mode, type, id, bytes] = tree.slice(start, tab).split(/ +/);
+        const entry = start;
         start = end + 1;
-        if (type !== 'blob' || !mode.startsWith('100') || Number(bytes) > MAX_FILE_BYTES || !isCounted(path)) continue;
-        const cached = blobs.counts.get(id);
-        if (cached !== undefined) cacheHits++;
-        const loc = cached ?? await blobs.count(id, Number(bytes));
+        if (!tree.startsWith('100', entry)) continue; // Regular files only.
+        const tab = tree.indexOf('\t', entry);
+        const path = tree.slice(tab + 1 + prefix.length, end);
+        if (!isCounted(path)) continue;
+        // Regular-file records start with "100644 blob " or "100755 blob ".
+        const oidStart = entry + 12;
+        const size = Number(tree.slice(oidStart + commit.length, tab));
+        if (size > MAX_FILE_BYTES) continue;
+        const id = tree.slice(oidStart, oidStart + commit.length);
+        files.push({ path, id });
+        if (!blobs.counts.has(id)) missing.set(id, size);
+      }
+      countedFiles += files.length;
+      await blobs.load(missing);
+      const stats: FileStat[] = [];
+      for (const { path, id } of files) {
+        const loc = blobs.counts.get(id)!;
         if (loc > 0) stats.push({ path, loc });
       }
       stats.sort((a, b) => a.path < b.path ? -1 : a.path > b.path ? 1 : 0);
       const isHead = read === 0;
       const modules = groupModules(stats, name, open, !isHead);
-      if (isHead) headNames = new Set(modules.map((module) => module.name));
+      if (isHead) {
+        for (const module of modules) {
+          // Detach the names from the tree output and reuse them in every probe.
+          const name = Buffer.from(module.name, 'utf16le').toString('utf16le');
+          headNames.set(name, name);
+        }
+      }
+      const visible = [];
+      for (const module of modules) {
+        const name = headNames.get(module.name);
+        if (name !== undefined) visible.push({ ...module, name });
+      }
       frames[i] = {
         date, commitIndex, files: stats.length, loc: stats.reduce((sum, file) => sum + file.loc, 0),
-        metrics: { modules: modules.filter((module) => headNames.has(module.name)), failingTests: 0 },
+        metrics: { modules: visible, failingTests: 0 },
       };
       if (read === 0 || (read + 1) % 10 === 0 || read + 1 === count) progress(`Read history ${read + 1}/${count}`);
     }
   } finally {
     await blobs.close();
   }
-  return { frames: growthKeys(frames, maxKeys), probes: frames, commits: commits.length, blobReads: blobs.reads, cacheHits };
+  return { frames: growthKeys(frames, maxKeys), probes: frames, commits: commits.length, blobReads: blobs.reads, cacheHits: countedFiles - blobs.reads };
 }

@@ -86,9 +86,29 @@ ve rebase işaretleri ya da stash referansı ve günlüğü değişirse o tarama
 palet eklemeden önbelleği yeniler. Normal commit de önceki toplamı
 korur. Bağlı çalışma ağaçlarında yerel HEAD ve ortak stash izlenir.
 Git işlemiyle aynı tarama aralığına denk gelen el değişiklikleri de
-atlanabilir. İşaret bırakmayan `git stash apply` ve dosya bazlı
-`git restore` el değişikliği gibi sayılabilir. Bir işlem taramayla
-çakışırsa veya iki tarama arasında izini kaybederse ayrım kesin değildir.
+atlanabilir. Bir işlem taramayla çakışırsa veya iki tarama arasında
+izini kaybederse ayrım kesin değildir.
+
+İşaret bırakmayan `git stash apply` ve dosya bazlı `git restore` /
+`git checkout -- <dosya>` için ikinci bir kural vardır: bir taramada
+değişen dosyaların içeriği git'e sorulur (`git hash-object
+--stdin-paths` ve tek bir `git cat-file --batch-check`). İçerik index'teki,
+HEAD'deki ya da son sekiz stash kaydındaki (izlenmeyen dosyalar dahil)
+blob ile birebir aynıysa o dosyanın satırları sayılmaz. Yalnızca bir şey
+değiştiğinde, yalnızca değişen dosyalar için ve iki git süreciyle
+çalışır; bir taramada 128'den fazla dosya değiştiyse tarama git işlemi
+sayılır. Git çağrıları 1,5 saniyede zaman aşımına uğrar; hata olursa
+satırlar eskisi gibi sayılır. Kalan kör noktalar: çakışmayla ya da yerel
+değişikliklerle birleşerek uygulanan stash (içerik hiçbir blob'a eşit
+değildir, elle yazılmış sayılır), sekizden eski stash kayıtları ve
+kullanıcının kendi değişikliğini elle geri alıp HEAD'e eşitlemesi (sıfır
+sayılır, kabul edilmiştir).
+
+`scripts/smoke-share.ts` geçici bir depoda üç commit oluşturur, derlenmiş
+`lib/cli.js` ile `snapshot` (adında boşluk olan bir yola) ve `timelapse`
+çalıştırır, PNG ve GIF yapısını bağımlılıksız denetler. CI bunu Windows ve
+Linux'ta derlemeden hemen sonra koşar; ayrı bir depo kullandığı için
+checkout'un geçmişi çekmesi gerekmez.
 
 ## Yüzen pencerede çalışma kamerası
 

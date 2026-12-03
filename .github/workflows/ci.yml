@@ -32,6 +32,8 @@ jobs:
       - run: npm ci
       - name: Type-check and build the pages
         run: npm run build
+      - name: Smoke-test sharing commands
+        run: node scripts/smoke-share.ts
       - name: Unit tests
         run: npm test
 

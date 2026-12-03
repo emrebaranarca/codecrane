@@ -47,7 +47,7 @@ function gitFiles(root: string): Promise<string[] | null> {
     execFile(
       'git',
       ['-C', root, 'ls-files', '--cached', '--others', '--exclude-standard', '-z'],
-      { maxBuffer: 256 * 1024 * 1024, windowsHide: true },
+      { maxBuffer: 256 * 1024 * 1024, windowsHide: true, timeout: 30000 },
       (err, stdout) => {
         if (err) resolve(null);
         else resolve(stdout.split('\0').filter((p) => p.length > 0));
