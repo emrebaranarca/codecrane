@@ -33,6 +33,20 @@ test('a scene that fits stays whole, even after click and overview requests', ()
   }
 });
 
+test('the overview fills a dense window and keeps whole pixels elsewhere', () => {
+  const frame = { x: 0, y: 0, width: 238, height: 368 };
+  const dense = { width: 544, height: 638, dpr: 2 };
+  const whole = wholeShot(frame, dense);
+  assert.equal(whole.scale, 638 / 368);
+  const { source, dest } = composition(frame, dense, whole, true);
+  contains(frame, source);
+  assert.ok(Math.abs(dest.height - dense.height) < 1e-9 && Math.abs(dest.y) < 1e-9);
+  assert.equal(wholeShot(frame, { ...dense, dpr: 1 }).scale, 1);
+  const small = { x: 0, y: 0, width: 110, height: 144 };
+  assert.equal(needsCamera(small, dense), false);
+  assert.equal(wholeShot(small, dense).scale, 4);
+});
+
 test('a tall scene gets readable work crops containing separated work areas', () => {
   for (const dpr of [1, 1.25, 2]) {
     const deviceView = { width: view.width * dpr, height: view.height * dpr, dpr };

@@ -23,7 +23,10 @@ const clamp = (n: number, min: number, max: number): number => Math.max(min, Mat
 
 export function wholeShot(frame: SceneRect, view: Viewport): Shot {
   const fit = Math.min(view.width / frame.width, view.height / frame.height);
-  return { x: frame.width / 2, y: frame.height / 2, scale: fit >= 1 ? Math.floor(fit) : fit };
+  // Below the work scale, rounding down can waste almost half the window. Dense
+  // screens hide the uneven pixels of a fractional scale, so fill the window there.
+  const fill = fit < 1 || (view.dpr >= 1.5 && fit < Math.ceil(2 * view.dpr));
+  return { x: frame.width / 2, y: frame.height / 2, scale: fill ? fit : Math.floor(fit) };
 }
 
 export function needsCamera(frame: SceneRect, view: Viewport): boolean {
