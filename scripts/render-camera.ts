@@ -2,6 +2,7 @@
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { dirname } from 'node:path';
 import { Camera, CAMERA_TRAVEL, composition } from '../src/ui/camera.ts';
+import { cropFade, FADE_BAND } from '../src/ui/crop-fade.ts';
 import { png } from './png.ts';
 import { loadSite } from './site-node.ts';
 
@@ -11,10 +12,11 @@ if (!out) {
   process.exit(1);
 }
 
-const size = 320;
+const size = 280;
+const panelHeight = 350;
 const gap = 6;
 const header = 20;
-const stage = { width: 312, height: 288, dpr: 1 };
+const stage = { width: 272, height: 319, dpr: 1 };
 const labels = [
   ['TOWER WHOLE', 'TOWER EARLY', 'TOWER LATE', 'TOWER WORK', 'TOWER YARD'],
   ['CASTLE WHOLE', 'CASTLE EARLY', 'CASTLE LATE', 'CASTLE WORK', 'CASTLE YARD'],
@@ -25,7 +27,7 @@ const glyphs: Record<string, string> = {
   W: '55577', Y: '55222',
 };
 const width = gap + (size + gap) * labels[0].length;
-const height = gap + (size + header + gap) * labels.length;
+const height = gap + (panelHeight + header + gap) * labels.length;
 const rgb = new Uint8Array(width * height * 3).fill(15);
 function label(text: string, center: number, top: number, scale: number): void {
   const left = center - text.length * 2 * scale;
@@ -71,10 +73,11 @@ try {
     [whole, early, late, work, yard].forEach(({ shot, atRest }, col) => {
       const { source, dest } = composition(focus.frame, stage, shot, atRest);
       const left = gap + col * (size + gap);
-      const top = gap + row * (size + header + gap);
+      const top = gap + row * (panelHeight + header + gap);
       label(labels[row][col], left + size / 2, top + 5, 2);
-      const desktop = [64, 75, 92];
-      for (let y = 0; y < size; y++) {
+      const fade = cropFade(source, frame);
+      const ramp = (position: number, span: number) => Math.max(0, 1 - position / (span * FADE_BAND));
+      for (let y = 0; y < panelHeight; y++) {
         for (let x = 0; x < size; x++) {
           const dx = x + 0.5 - 4 - dest.x;
           const dy = y + 0.5 - 4 - dest.y;
@@ -83,16 +86,19 @@ try {
           const sy = Math.floor(source.y + dy / shot.scale);
           const from = (sy * frame.width + sx) * 4;
           const to = ((top + header + y) * width + left + x) * 3;
-          const alpha = inside ? frame.data[from + 3] / 255 : 0;
-          // A neutral desktop behind the transparent window.
+          const alpha = inside ? frame.data[from + 3] / 255
+            * (1 - fade.left * ramp(dx, stage.width) - fade.right * ramp(stage.width - dx, stage.width))
+            * (1 - fade.top * ramp(y + 0.5 - 4, stage.height)
+              - fade.bottom * ramp(stage.height - (y + 0.5 - 4), stage.height)) : 0;
+          const desktop = (Math.floor(x / 12) + Math.floor(y / 12)) % 2 ? [79, 89, 105] : [53, 62, 76];
           for (let k = 0; k < 3; k++) {
             const bg = desktop[k];
             rgb[to + k] = alpha ? Math.round(frame.data[from + k] * alpha + bg * (1 - alpha)) : bg;
           }
         }
       }
-      // Approximate the page's caption under the stage on the neutral desktop.
-      const captionTop = top + header + 295;
+      // Approximate the page's caption under the stage on the desktop.
+      const captionTop = top + header + 325;
       const center = left + size / 2;
       for (let y = 0; y < 21; y++) {
         const inset = y < 3 || y > 17 ? 3 : 0;

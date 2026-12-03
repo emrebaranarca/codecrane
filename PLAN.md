@@ -100,6 +100,9 @@ tamamlandığında, yeni bir çatlak belirdiğinde ve belirli aralıklarla birka
 saniyeliğine genel görünüme dönülür. Binaya tıklamak veya dokunmak iki görünüm
 arasında geçiş yapar ve seçimi bir süre tutar. Hareket azaltma tercihinde
 geçişler animasyonsuz yapılır.
+Kadrajdaki görüntü, yalnızca çizimin kesildiği kenarlarda kamerayla birlikte
+yumuşakça saydamlaşır. Piksel çizimi net kalır ve genel görünüm ile pencerenin
+altındaki bilgi çubuğu değişmez.
 
 ## Aşamalar
 

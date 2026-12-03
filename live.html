@@ -55,6 +55,13 @@
       /* Inside the floating window: no backdrop, so the building stands on the desktop. */
       body[data-view="window"] { background: none; }
       body[data-view="window"] #stage { padding: 4px 4px 2px; }
+      body[data-view="window"] canvas {
+        -webkit-mask-image: var(--camera-mask, none);
+        /* Older WebKit composites even the bottom layer. */
+        -webkit-mask-composite: source-in, source-over;
+        mask-image: var(--camera-mask, none);
+        mask-composite: intersect;
+      }
       body[data-view="window"] #caption {
         align-self: center;
         max-width: calc(100% - 8px);

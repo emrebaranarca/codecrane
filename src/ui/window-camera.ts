@@ -1,5 +1,6 @@
 import type { SceneFocus } from '../site/site';
 import { Camera, composition, needsCamera } from './camera';
+import { cropFade, FADE_BAND } from './crop-fade';
 import { blit, contentSize } from './loop';
 
 export class WindowCamera {
@@ -11,6 +12,7 @@ export class WindowCamera {
   private focus: SceneFocus | null = null;
   private raf = 0;
   private needsUpload = false;
+  private fade: ReturnType<typeof cropFade> | null = null;
   private measured: ReturnType<typeof contentSize> = null;
 
   constructor(private readonly canvas: HTMLCanvasElement) {
@@ -67,6 +69,7 @@ export class WindowCamera {
     const { shot, atRest } = this.camera.sample(now, this.focus, view, this.reduced.matches);
     if (!needsCamera(frame, view)) {
       this.lastComposition = null;
+      this.setFade(null);
       blit(this.canvas, this.frame, this.measured);
       return;
     }
@@ -88,10 +91,27 @@ export class WindowCamera {
 
     const ctx = this.canvas.getContext('2d')!;
     const { source, dest } = this.lastComposition = composition(frame, view, shot, atRest);
+    this.setFade(cropFade(source, this.frame));
     ctx.imageSmoothingEnabled = false;
     ctx.clearRect(0, 0, view.width, view.height);
     ctx.drawImage(this.source, source.x, source.y, source.width, source.height,
       dest.x, dest.y, dest.width, dest.height);
     if (!atRest) this.raf = requestAnimationFrame((time) => this.present(time, false));
+  }
+
+  private setFade(fade: ReturnType<typeof cropFade> | null): void {
+    if (this.fade?.left === fade?.left && this.fade?.right === fade?.right
+      && this.fade?.top === fade?.top && this.fade?.bottom === fade?.bottom) return;
+    this.fade = fade;
+    const band = FADE_BAND * 100;
+    const gradient = (direction: string, start: number, end: number) =>
+      `linear-gradient(${direction}, rgba(0,0,0,${1 - start}), black ${band}%, black ${100 - band}%, rgba(0,0,0,${1 - end}))`;
+    if (fade && (fade.left || fade.right || fade.top || fade.bottom)) {
+      const horizontal = gradient('to right', fade.left, fade.right);
+      const vertical = gradient('to bottom', fade.top, fade.bottom);
+      this.canvas.style.setProperty('--camera-mask', `${horizontal}, ${vertical}`);
+    } else {
+      this.canvas.style.removeProperty('--camera-mask');
+    }
   }
 }
