@@ -62,13 +62,21 @@ export class Scanner {
   readonly root: string;
   private cache = new Map<string, Cached>();
   private open = new Set<string>();
+  private pending: Promise<unknown> = Promise.resolve();
+  private sessionLines = 0;
   private seed: number | null = null;
 
   constructor(root: string) {
     this.root = resolve(root);
   }
 
-  async scan(): Promise<Snapshot> {
+  scan(): Promise<Snapshot> {
+    const result = this.pending.then(() => this.read());
+    this.pending = result.catch(() => {});
+    return result;
+  }
+
+  private async read(): Promise<Snapshot> {
     const paths = await listFiles(this.root);
     const next = new Map<string, Cached>();
     const stats: FileStat[] = [];
@@ -82,18 +90,27 @@ export class Scanner {
       }
     };
     await Promise.all(Array.from({ length: PARALLEL }, worker));
-    this.cache = next;
 
     const name = basename(this.root);
     // Worked out once: a project does not change who it is while we watch it.
-    this.seed ??= strHash(await projectIdentity(this.root));
+    if (this.seed === null) {
+      this.seed = strHash(await projectIdentity(this.root));
+    } else {
+      for (const [path, file] of next) {
+        this.sessionLines += Math.abs(file.loc - (this.cache.get(path)?.loc ?? 0));
+      }
+      for (const [path, file] of this.cache) {
+        if (!next.has(path)) this.sessionLines += file.loc;
+      }
+    }
+    this.cache = next;
     stats.sort((a, b) => (a.path < b.path ? -1 : 1));
     return {
       name,
       seed: this.seed,
       files: stats.length,
       loc: stats.reduce((n, f) => n + f.loc, 0),
-      metrics: { modules: groupModules(stats, name, this.open), failingTests: 0 },
+      metrics: { modules: groupModules(stats, name, this.open), failingTests: 0, sessionLines: this.sessionLines },
     };
   }
 

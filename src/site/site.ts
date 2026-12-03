@@ -3,12 +3,13 @@ import { hash3, strHash } from '../engine/hash';
 import { ARCHETYPES } from './arch';
 import { type Archetype, type ArchetypeId, FH, type MassView, type Scene } from './archetype';
 import { COUNTER_JIB, type CraneView, drawCrane } from './draw-crane';
-import { type Rect, SOIL } from './draw-ground';
+import { SCAFFOLD_STEPS, deliveriesFor, drawDeliveries, drawFlatbed, drawGroundScaffold, drawScaffold } from './draw-progress';
+import { type Rect, SOIL, WORK_QUAY_Z, drawWorkQuay } from './draw-ground';
 import { crackKey } from './crack';
 import { drawMass, insetAt } from './draw-mass';
-import { type ModuleMetrics, type ProjectMetrics, floorsFor, footprintFor, settlementScale } from './model';
+import { type ModuleMetrics, type ProjectMetrics, floorProgress, floorsFor, footprintFor, settlementScale } from './model';
 import { type Style, overridesFor } from './catalog';
-import { drawSettlement, settlementClearance, settlementPlan } from './settlement';
+import { type AnnexScaffold, drawSettlement, settlementClearance, settlementPlan } from './settlement';
 import { type Traits, choose, traitsFor } from './traits';
 
 /** The main building plus up to four wings. Further modules fold into the last wing. */
@@ -20,6 +21,38 @@ const MAX_SIDE = 27;
 /** Crane mast position, behind the main building. */
 const MAST_X = 1;
 const MAST_Y = -5;
+
+interface WorkPlot {
+  x: number;
+  y: number;
+  w: number;
+  d: number;
+}
+
+function plotOverlaps(a: WorkPlot, b: WorkPlot): boolean {
+  return a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.d && a.y + a.d > b.y;
+}
+
+/** Test the projected lower half against the other volumes, including their eaves. */
+function plotVisible(p: WorkPlot, masses: MassView[], z = 3, except = -1): boolean {
+  let visible = 0;
+  for (const [x, y] of [[p.x + p.w / 2, p.y + p.d], [p.x + p.w, p.y + p.d / 2], [p.x + p.w, p.y + p.d]]) {
+    if (!masses.some((m) => {
+      if (m.slot === except || m.built <= 0) return false;
+      const enter = Math.max(0.5, m.x - x, m.y - y);
+      const exit = Math.min(m.x + m.w - x, m.y + m.d - y, (m.built * FH + 3 - z) / 2);
+      return enter < exit;
+    })) visible++;
+  }
+  return visible >= 2;
+}
+
+interface Growth {
+  dim: Dim;
+  mode: 'floor' | 'width';
+  extension?: Dim;
+  progress: number;
+}
 
 interface Slot {
   id: string;
@@ -143,7 +176,9 @@ export class Site {
   private settlementGoal = 0;
   private settlementFrom = 0;
   private pb: PixelBuffer | null = null;
-  private settlementLayer: { key: string; paint(pb: PixelBuffer): void } | null = null;
+  private growth: (Growth | null)[] = [];
+  private settlementProgress = false;
+  private settlementLayer: { key: string; paint(pb: PixelBuffer): void; scaffold: AnnexScaffold | null } | null = null;
 
   get archetype(): ArchetypeId {
     return this.arch.id;
@@ -155,6 +190,7 @@ export class Site {
     // A style names options of one kind of building, so it is read again for the new kind.
     this.retrait();
     this.rebuildCracks();
+    this.planGrowth();
   }
 
   setMetrics(m: ProjectMetrics): void {
@@ -185,6 +221,7 @@ export class Site {
       else if (this.slots.length < MAX_SLOTS) this.slots.push(slot);
     }
     this.rebuildCracks();
+    this.planGrowth();
   }
 
   /** Jump straight to the finished state, with no construction animation. */
@@ -259,6 +296,7 @@ export class Site {
     this.widen(dt);
     const targets = this.layout().targets;
     let working = false;
+    let removed = false;
     let tallest = 0;
     this.slots.forEach((s, i) => {
       const gap = targets[i] - s.built;
@@ -266,10 +304,17 @@ export class Site {
         working = true;
         if (!this.ready(i)) return;
         const rate = Math.max(BUILD_RATE, Math.abs(gap) / 12) * this.speed;
-        s.built += Math.sign(gap) * Math.min(Math.abs(gap), rate * dt);
+        const step = rate * dt;
+        if (Math.abs(gap) <= step) {
+          s.built = targets[i];
+          removed ||= s.built === 0;
+        } else {
+          s.built += Math.sign(gap) * step;
+        }
       }
       tallest = Math.max(tallest, s.built, targets[i]);
     });
+    if (removed) this.planGrowth();
     const gap = this.settlementGoal - this.settlement;
     if (gap !== 0) {
       working = true;
@@ -288,7 +333,8 @@ export class Site {
     this.level += (this.holding() - this.level) * Math.min(1, dt * 1.5 * this.speed);
   }
 
-  render(): ImageData {
+  /** Override the measured scaffold progress for side-by-side previews. */
+  render(progressPreview?: number): ImageData {
     const lay = this.layout();
     const land = this.settlement > 0 ? settlementPlan(lay.bounds, this.settlement, this.arch.row !== undefined) : null;
     const b = land?.bounds ?? lay.bounds;
@@ -338,18 +384,75 @@ export class Site {
     }));
     this.arch.ground(pb, scene, pads);
     this.arch.props(pb, scene);
-    if (land && (land.front > 0 || land.side > 0)) this.paintSettlement(pb, scene, land);
-    else this.settlementLayer = null;
+    const deliveries = deliveriesFor(this.metrics.sessionLines ?? 0);
+    const strip = this.arch.deliveryStrip?.(scene);
+    const deliveryX = strip?.x ?? Math.min(scene.pile.x + 6, lay.bounds.x1 - 16);
+    const deliveryY = strip?.y ?? scene.pile.y - 2;
+    const turnedStrip = !!strip && !strip.horizontal;
+    const truckX = strip?.truck?.x ?? (turnedStrip ? deliveryX - 1 : Math.max(lay.bounds.x0, deliveryX - 6));
+    const truckY = strip?.truck?.y ?? (turnedStrip ? deliveryY + 16 : scene.pile.y + 3);
+    const reserved = [
+      { x: deliveryX, y: deliveryY, w: turnedStrip ? 8 : 16, d: turnedStrip ? 16 : 8 },
+      { x: truckX, y: truckY, w: 6, d: 4 },
+    ];
+    if (strip?.quay) {
+      const { x0, x1, y0, y1 } = strip.quay;
+      reserved.push({ x: x0, y: y0, w: x1 - x0, d: y1 - y0 });
+    }
+    if (lay.path) reserved.push({
+      x: lay.path.x0, y: lay.path.y0, w: lay.path.x1 - lay.path.x0, d: lay.bounds.y1 - lay.path.y0,
+    });
+    const onLand = (p: WorkPlot): boolean => {
+      if (!this.arch.workGround) return true;
+      for (let y = p.y; y < p.y + p.d; y++) {
+        for (let x = p.x; x < p.x + p.w; x++) {
+          // Settlement paving replaces the shoreline, with lanes kept clear of work.
+          const cross = y - lay.bounds.y1;
+          if (land?.quay && cross >= -3) {
+            if (cross === -3 || cross === 1 || y === land.bounds.y1 - 1) return false;
+            continue;
+          }
+          if (land && cross >= 0) {
+            if (cross === 0 || (!this.arch.row && (cross === 7 || cross === 8))) return false;
+            continue;
+          }
+          if (land && x >= lay.bounds.x1) {
+            if (x === lay.bounds.x1) return false;
+            continue;
+          }
+          if (!this.arch.workGround(scene, x, y)) return false;
+        }
+      }
+      return true;
+    };
+    const scaffold = this.scaffoldFor(masses, lay.bounds, reserved, onLand, progressPreview);
+    const annex = land && (land.front > 0 || land.side > 0) ? this.paintSettlement(pb, scene, land) : null;
+    if (!land || (land.front === 0 && land.side === 0)) this.settlementLayer = null;
+    if (deliveries > 0) {
+      const quay = strip?.quay;
+      if (quay) drawWorkQuay(pb, quay);
+      const z = quay ? WORK_QUAY_Z : 0;
+      drawDeliveries(pb, deliveryX, deliveryY, deliveries, turnedStrip, z);
+      drawFlatbed(pb, truckX, truckY, z);
+    }
     for (const m of masses) drawMass(pb, m, this.arch);
+    const annexProgress = annex && this.settlementProgress ? progressPreview ?? annex.progress : 0;
+    if (annex && annexProgress >= 1 / SCAFFOLD_STEPS && (!scaffold || annex.progress > scaffold.score)
+      && (annex.z > 0 || (!reserved.some((p) => plotOverlaps(p, annex)) && onLand(annex) && plotVisible(annex, masses)))) {
+      if (annex.z === 0) drawGroundScaffold(pb, annex, annexProgress, annex.wall);
+      else drawScaffold(pb, annex, annex.z, annexProgress, annex.wall);
+    } else if (scaffold) {
+      if (scaffold.lot) drawGroundScaffold(pb, scaffold.lot, scaffold.progress, scaffold.m.wall);
+      else this.paintRoofScaffold(pb, scaffold.m, scaffold.progress);
+    }
     drawCrane(pb, this.crane(lay, masses, top));
     return pb.image;
   }
 
-  private paintSettlement(pb: PixelBuffer, scene: Scene, land: ReturnType<typeof settlementPlan>): void {
+  private paintSettlement(pb: PixelBuffer, scene: Scene, land: ReturnType<typeof settlementPlan>): AnnexScaffold | null {
     if (this.settlement !== this.settlementGoal) {
       this.settlementLayer = null;
-      drawSettlement(pb, scene, this.arch, this.settlement, land, this.walls(), this.settlementFrom, this.settlementGoal);
-      return;
+      return drawSettlement(pb, scene, this.arch, this.settlement, land, this.walls(), this.settlementFrom, this.settlementGoal);
     }
 
     // Refresh lighting and roof details on the same clock as the windows.
@@ -360,10 +463,116 @@ export class Site {
       const layer = new PixelBuffer(pb.w, pb.h);
       layer.ox = pb.ox;
       layer.oy = pb.oy;
-      drawSettlement(layer, { ...scene, time: tick * 4 }, this.arch, this.settlement, land, this.walls(), this.settlement, this.settlement);
-      this.settlementLayer = { key, paint: layer.layer() };
+      const scaffold = drawSettlement(layer, { ...scene, time: tick * 4 }, this.arch, this.settlement, land, this.walls(), this.settlement, this.settlement);
+      this.settlementLayer = { key, paint: layer.layer(), scaffold };
     }
     this.settlementLayer.paint(pb);
+    return this.settlementLayer.scaffold;
+  }
+
+  /** Match the next planned footprint to the same rules that animate widening. */
+  private planGrowth(): void {
+    const sized = this.sized();
+    const plan = this.goal(sized);
+    const layout = this.layout(plan);
+    const dims = layout.dims;
+    const road = this.arch.row === 'towers' ? 2 : 0;
+    this.growth = this.slots.map((_, i) => {
+      const dim = dims.find((d) => d.slot === i);
+      if (!dim || dim.target <= 0) return null;
+      const { loc } = this.slotMetrics(i);
+      const current = sized[i];
+      const cap = this.arch.cap[i === 0 ? 0 : 1];
+      if (current.floors < cap) {
+        if (current.floors < dim.target) return null;
+        return { dim, mode: 'floor', progress: floorProgress(loc) };
+      }
+
+      const planAt = (grow: number): Plan => {
+        const candidate = sized.slice();
+        candidate[i] = { ...current, grow };
+        return this.goal(candidate);
+      };
+      const changed = (grow: number): boolean => {
+        const next = planAt(grow);
+        if (this.arch.row) return next.reach[i] !== plan.reach[i];
+        const other = this.layout(next).dims.find((d) => d.slot === i);
+        return !!other && (other.w !== dim.w || other.d !== dim.d);
+      };
+      // Footprints grow every two or three excess floors. The wing-depth
+      // threshold can fall between two such steps.
+      let next = current.grow + 1;
+      while (next <= current.grow + 3 && !changed(next)) next++;
+      if (next > current.grow + 3) return null;
+      let start = current.grow;
+      while (start > 0 && !changed(start - 1)) start--;
+      return {
+        dim, mode: 'width', progress: floorProgress(loc, cap - road + start, cap - road + next),
+        extension: this.layout(planAt(next)).dims.find((d) => d.slot === i),
+      };
+    });
+    this.settlementProgress = this.growth[0] == null;
+  }
+
+  private scaffoldFor(masses: MassView[], bounds: Rect, reserved: WorkPlot[], onLand: (p: WorkPlot) => boolean, preview?: number) {
+    if (preview === 0) return null;
+    let best: { m: MassView; lot: WorkPlot | null; progress: number; score: number } | null = null;
+    for (const m of masses) {
+      const growth = this.growth[m.slot];
+      if (!growth || Math.abs(m.built - m.target) > 1e-4 || m.target <= 0) continue;
+      const d = growth.dim;
+      if (d.x !== m.x || d.y !== m.y || d.w !== m.w || d.d !== m.d) continue;
+      const progress = preview ?? growth.progress;
+      if (progress < 1 / SCAFFOLD_STEPS) continue;
+      const protectedRoof = growth.mode === 'floor' && m.slot === 0 && this.arch.scaffoldAtBase;
+      const score = growth.progress - (protectedRoof ? 1 : 0);
+      if (best && score <= best.score) continue;
+      const lot = growth.mode === 'width' ? this.wideningPlot(m, growth, masses, bounds, reserved, onLand) : null;
+      if (growth.mode === 'width' ? !lot : !plotVisible(m, masses, protectedRoof ? FH : m.target * FH, m.slot)) continue;
+      best = { m, lot, progress, score };
+    }
+    return best;
+  }
+
+  private wideningPlot(m: MassView, growth: Growth, masses: MassView[], b: Rect, reserved: WorkPlot[], onLand: (p: WorkPlot) => boolean): WorkPlot | null {
+    const next = growth.extension ?? m;
+    const w = Math.min(6, Math.max(4, next.w));
+    const d = Math.min(6, Math.max(4, next.d));
+    const front = m.y + m.d;
+    const right = m.x + m.w;
+    const x = next.x + Math.floor((next.w - w) / 2);
+    const y = next.y + Math.floor((next.d - d) / 2);
+    const extension = [
+      { x, y: front, w, d },
+      { x: right, y, w, d },
+    ];
+    if (next.y + next.d <= front) extension.reverse();
+    const clear = (p: WorkPlot): boolean => p.x >= b.x0 + 1 && p.y >= b.y0 + 1
+      && p.x + p.w <= b.x1 - 1 && p.y + p.d <= b.y1 - 1
+      && !reserved.some((o) => plotOverlaps(p, o)) && !masses.some((o) => plotOverlaps(p, o))
+      && onLand(p) && plotVisible(p, masses);
+    const frontage = { x: b.x0 + 2, y: b.y1 - d - 1, w, d };
+    const planned = (this.arch.scaffoldInFront ? [frontage] : extension).find(clear);
+    if (planned) return planned;
+    // Use open bays along the visible perimeter when the footprint adjoins a wing or a road.
+    for (let at = b.x1 - w - 1; at >= b.x0 + 1; at -= 2) {
+      const plot = { ...frontage, x: at };
+      if (clear(plot)) return plot;
+    }
+    for (let at = b.y1 - d - 1; at >= b.y0 + 1; at -= 2) {
+      const plot = { x: b.x1 - w - 1, y: at, w, d };
+      if (clear(plot)) return plot;
+    }
+    return null;
+  }
+
+  private paintRoofScaffold(pb: PixelBuffer, m: MassView, progress: number): void {
+    const base = m.slot === 0 && this.arch.scaffoldAtBase;
+    const floor = base ? 0 : m.target - 1;
+    const inset = insetAt(this.arch, m, floor);
+    drawScaffold(pb, {
+      x: m.x + inset, y: m.y + inset, w: m.w - 2 * inset, d: m.d - 2 * inset,
+    }, base ? FH : m.target * FH, progress, m.wall);
   }
 
   /** Metrics behind a slot. The last slot also absorbs modules that got no slot. */
@@ -468,8 +677,7 @@ export class Site {
   }
 
   /** The sizes the code calls for. */
-  private goal(): Plan {
-    const sized = this.sized();
+  private goal(sized = this.sized()): Plan {
     const has = (i: number): boolean => this.standing(sized, i);
     const each = (size: (i: number) => number): number[] =>
       Array.from({ length: MAX_SLOTS }, (_, i) => (has(i) ? size(i) : 0));

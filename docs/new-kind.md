@@ -152,3 +152,18 @@ and bridge puts pitched roofs on its waterfront buildings. An annex has a
 wing slot number (1 to 4), sides of 3 to 6 whole units and up to five floors.
 Keep an annex roof within its footprint and at most 16 pixels above its
 last floor. Row props can use `s.settlementQuay` to leave the front edge clear.
+
+## Scaffolds and deliveries
+
+The engine places scaffolds for the next floor, wider footprint or annex,
+and draws session deliveries beside the crane pile. Keep the roof and the
+kind's main feature in their usual drawing hooks. Set `scaffoldAtBase` if
+the main roof carries a feature that a roofline scaffold would obscure.
+Use `scaffoldInFront` when ground props occupy the area where widening would
+otherwise be staged. Ground work starts at the footing and can reach two
+storeys before completion. Leave room for deliveries on the +x side of the
+pile, starting about five units from its origin. Use `workGround(s, x, y)`
+to exclude water, tracks, and other unbuildable ground. `deliveryStrip(s)`
+can move the yard and truck to a dry area or supply a quay joined to land.
+`node scripts/render-progress.ts <out.png> <kind>` shows the scaffold stages
+and two delivery loads on the same plot.

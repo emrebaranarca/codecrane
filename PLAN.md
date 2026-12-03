@@ -58,6 +58,21 @@ projenin parmak izinden gelir, katlar inşa edilir ve sökülür. Baraj ve
 köprüde ek yapılar suyun önündeki rıhtımın iki yanına dizilir. Zemin 264 piksel
 genişliği aşmaz. Ana bina ile vincin kendi ölçeği korunur.
 
+## Katlar arasında ilerleme
+
+Mevcut kat ile sonraki kat arasındaki satır aralığı 32 iskele adımına
+bölünür. Kat sınırına gelince iskele bir sonraki genişlemeyi, ana bina
+daha fazla genişleyemiyorsa yerleşimdeki ek yapıyı gösterir. Çatı yerinde
+kalır ve sahnede en ileri aşamadaki tek iskele görünür. Zemindeki iskele
+temelden başlayıp iki kata kadar çıkar. Eşik geçildiğinde mevcut inşa animasyonu devralır. Kod azalınca
+iskele de geriler. İlerleme satır sayısından hesaplandığı için servis
+yeniden açıldığında geri gelir.
+
+Vinç yanındaki paletler servis açıldığından beri taramalar arasında dosya
+başına eklenen ve eksilen satır sayılarını gösterir. İlk dört palet 10'ar
+satırda gelir. Aralık önce 40, sonra 225 satıra çıkar. Alan 2.000 satırda
+dolar ve servis yeniden açıldığında boşalır.
+
 ## Aşamalar
 
 - [x] **1. Çizim motoru.** Tarayıcıda sahte veriyle büyüyen izometrik pixel

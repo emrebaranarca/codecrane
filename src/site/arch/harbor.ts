@@ -467,6 +467,15 @@ export const harbor: Archetype = {
     pb.left(b.x0, b.x1, qy, 0, 1, (u) => (u % 8 === 0 ? C.ink : C.dusk));
   },
 
+  workGround(s, _x, y) {
+    return y < s.built.y1 + 2;
+  },
+
+  deliveryStrip(s) {
+    // The ship and gantry occupy the dock beside the crane's pickup pile.
+    return { x: s.bounds.x1 - 8, y: Math.max(s.bounds.y0 + 2, s.hut.y - 19) };
+  },
+
   props(pb, s) {
     const b = s.bounds;
     const t = s.traits;

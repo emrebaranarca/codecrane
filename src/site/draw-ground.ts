@@ -1,3 +1,4 @@
+import type { DeliveryStrip, Scene } from './archetype';
 import { type Color, type Paint, type PixelBuffer, shade } from '../engine/pixels';
 import { hash3 } from '../engine/hash';
 import { C, L } from './palette';
@@ -65,4 +66,26 @@ export function drawGround(
   const edge = theme.side ?? soilSide;
   pb.left(b.x0, b.x1, b.y1, -SOIL, 0, edge(L.left + 0.08, 0));
   pb.right(b.x1, b.y0, b.y1, -SOIL, 0, edge(L.right + 0.08, 1));
+}
+
+/** Height of the retaining wall above the surrounding water. */
+export const WORK_QUAY_Z = 2;
+
+/** A masonry apron tied into the side of a bank or island. */
+export function drawWorkQuay(pb: PixelBuffer, b: Rect): void {
+  const stone = shade(C.concrete, 0.78);
+  const cap = shade(C.concrete, 0.91);
+  const face = (light: number) => (u: number, v: number): Color =>
+    shade(v >= SOIL - 2 ? cap : stone, v === 1 || u % 8 === 0 ? light * 0.8 : light);
+  pb.box(b.x0, b.y0, -SOIL, b.x1 - b.x0, b.y1 - b.y0, SOIL + WORK_QUAY_Z, cap, face(L.left), face(L.right));
+}
+
+/** Put the strip and its parking bay on a quay rooted in the island. */
+export function islandDeliveryStrip(s: Scene): DeliveryStrip {
+  const x = s.bounds.x1 - 8;
+  const y = Math.max(s.bounds.y0 + 2, s.hut.y - 19);
+  return {
+    x, y,
+    quay: { x0: s.built.x1 - 1, y0: y, x1: s.bounds.x1, y1: y + 20 },
+  };
 }

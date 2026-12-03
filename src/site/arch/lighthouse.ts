@@ -2,7 +2,7 @@ import { type Color, type PixelBuffer, SKIP, hex, shade } from '../../engine/pix
 import { hash3 } from '../../engine/hash';
 import { type Archetype, FH, type Footing, type Scene } from '../archetype';
 import { CATALOG, inOrder } from '../catalog';
-import { drawGround } from '../draw-ground';
+import { islandDeliveryStrip, drawGround } from '../draw-ground';
 import { drawCrates } from '../draw-props';
 import { C, L } from '../palette';
 import { masonry, pyramid, water, waterSide } from '../shapes';
@@ -100,6 +100,7 @@ function onIslet(s: Scene, x: number, y: number, h: number): boolean {
 /** A lighthouse on a rock in the sea. Its light turns faster while work is going on. */
 export const lighthouse: Archetype = {
   id: 'lighthouse',
+  scaffoldAtBase: true,
   label: 'Lighthouse',
   palettes: PALETTES,
   cap: [12, 2],
@@ -204,6 +205,14 @@ export const lighthouse: Archetype = {
       beam(pb, x + w / 2, y + d / 2, z + 4, dx, dy);
     }
   },
+
+  workGround(s, x, y) {
+    const b = s.bounds;
+    return x >= b.x0 + 2 && x < b.x1 - 2 && y >= b.y0 + 2 && y < b.y1 - 2
+      && onIslet(s, x, y, hash3(x, y, 7));
+  },
+
+  deliveryStrip: islandDeliveryStrip,
 
   ground(pb, s, pads) {
     const paved = (x: number, y: number): boolean =>

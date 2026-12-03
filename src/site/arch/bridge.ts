@@ -135,6 +135,20 @@ export const bridge: Archetype = {
     },
   },
 
+  workGround(s, x, y) {
+    return (x < s.bounds.x0 + BANK || x >= s.bounds.x1 - BANK) && (y < ROAD0 - 1 || y >= ROAD1 + 1);
+  },
+
+  deliveryStrip(s) {
+    const x1 = s.bounds.x1;
+    const y = ROAD1 + 2;
+    return {
+      x: x1 - 16, y, horizontal: true,
+      truck: { x: x1 - BANK, y: y + 8 },
+      quay: { x0: x1 - 18, y0: y - 1, x1, y1: y + 12 },
+    };
+  },
+
   ground(pb, s) {
     const b = s.bounds;
     const bank = (x: number): boolean => x < b.x0 + BANK || x >= b.x1 - BANK;

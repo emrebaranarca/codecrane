@@ -1,6 +1,6 @@
 import { type Color, type PixelBuffer, SKIP, hex, shade } from '../../engine/pixels';
 import { hash3 } from '../../engine/hash';
-import type { Archetype, MassView } from '../archetype';
+import type { Archetype, MassView, Scene } from '../archetype';
 import { CATALOG, inOrder } from '../catalog';
 import { drawGround, grass } from '../draw-ground';
 import { drawBricks, drawSurroundings, drawTree } from '../draw-props';
@@ -64,6 +64,14 @@ function turret(pb: PixelBuffer, m: MassView, x: number, y: number, z: number, s
   };
   pb.box(x, y, z, size, size, height, m.wall, slit(L.left), slit(L.right));
   return z + height + pyramid(pb, x, y, z + height, size, size, roof, 3);
+}
+
+/** A moat two cells wide, hugging the walls. */
+function inMoat(b: Scene['built'], x: number, y: number): boolean {
+  const dx = Math.max(b.x0 - x, x - (b.x1 - 1), 0);
+  const dy = Math.max(b.y0 - y, y - (b.y1 - 1), 0);
+  const out = Math.max(dx, dy);
+  return out === 1 || out === 2;
 }
 
 /** A castle: stone walls with battlements, turrets under pointed roofs, flags, and a moat. */
@@ -173,15 +181,22 @@ export const castle: Archetype = {
     },
   },
 
+  workGround(s, x, y) {
+    return !inMoat(s.built, x, y);
+  },
+
+  deliveryStrip(s) {
+    const b = s.bounds;
+    const x = Math.min(s.pile.x + 6, b.x1 - 16);
+    const y = s.built.y1 + 2;
+    if (!s.path || x + 16 <= s.path.x0 || x >= s.path.x1) {
+      const truckX = Math.max(b.x0, x - 6);
+      if (!s.path || truckX + 6 <= s.path.x0 || truckX >= s.path.x1) return { x, y, horizontal: true };
+    }
+    return { x: b.x1 - 16, y: b.y0, horizontal: true, truck: { x: b.x1 - 6, y: b.y0 + 8 } };
+  },
+
   ground(pb, s) {
-    const b = s.built;
-    // A moat two cells wide, hugging the walls.
-    const moat = (x: number, y: number): boolean => {
-      const dx = Math.max(b.x0 - x, x - (b.x1 - 1), 0);
-      const dy = Math.max(b.y0 - y, y - (b.y1 - 1), 0);
-      const out = Math.max(dx, dy);
-      return out === 1 || out === 2;
-    };
     drawGround(
       pb,
       s.bounds,
@@ -189,7 +204,7 @@ export const castle: Archetype = {
       {
         border: grass,
         yard: (x, y, h) => {
-          if (moat(x, y)) return water(x, y, s.time);
+          if (inMoat(s.built, x, y)) return water(x, y, s.time);
           return h < 0.08 ? C.lime : h > 0.9 ? C.green : C.leaf;
         },
         // The way in crosses the moat on planks.

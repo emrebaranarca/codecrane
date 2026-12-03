@@ -288,6 +288,8 @@ function coaster(pb: PixelBuffer, s: Scene): void {
 /** A fun fair: a Ferris wheel that goes up floor by floor, rides and tents around it, and a roller coaster along the edge. */
 export const funfair: Archetype = {
   id: 'funfair',
+  scaffoldAtBase: true,
+  scaffoldInFront: true,
   label: 'Fun fair',
   palettes: PALETTES,
   cap: [5, 1],

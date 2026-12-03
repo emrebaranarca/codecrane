@@ -433,6 +433,7 @@ function drawMiniBot(pb: PixelBuffer, m: MassView, z: number): void {
 /** Giant robot: feet and legs at the bottom, torso with chest gauges, big head with glowing eyes, and workshop wings. */
 export const robot: Archetype = {
   id: 'robot',
+  scaffoldAtBase: true,
   label: 'Giant robot',
   palettes: PALETTES,
   cap: [5, 1],

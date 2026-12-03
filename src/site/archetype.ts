@@ -65,6 +65,15 @@ export interface Scene {
 }
 
 /** A kind of building. The layout is shared; the look and the growth caps are not. */
+export interface DeliveryStrip {
+  x: number;
+  y: number;
+  horizontal?: true;
+  truck?: { x: number; y: number };
+  /** Solid fill connected to a bank or island, with a paved surface at ground level. */
+  quay?: Rect;
+}
+
 export interface Archetype {
   id: ArchetypeId;
   label: string;
@@ -98,4 +107,12 @@ export interface Archetype {
   annex?: Partial<Pick<Archetype, 'facade' | 'roof'>>;
   ground(pb: PixelBuffer, s: Scene, pads: Rect[]): void;
   props(pb: PixelBuffer, s: Scene): void;
+  /** Keep a distinctive main roof clear by moving its scaffold to the first storey. */
+  scaffoldAtBase?: true;
+  /** Stage widening at the front of the plot when props occupy the ground around the building. */
+  scaffoldInFront?: true;
+  /** Reserve deliveries and the truck where the normal yard would occupy water or tracks. */
+  deliveryStrip?(s: Scene): DeliveryStrip | undefined;
+  /** Whether an original ground cell can support a construction plot. */
+  workGround?(s: Scene, x: number, y: number): boolean;
 }

@@ -81,10 +81,20 @@ function fence(pb: PixelBuffer, x: number, y: number, alongY: boolean, length: n
   }
 }
 
+export interface AnnexScaffold {
+  x: number;
+  y: number;
+  w: number;
+  d: number;
+  z: number;
+  progress: number;
+  wall: number;
+}
+
 export function drawSettlement(
   pb: PixelBuffer, s: Scene, arch: Archetype, growth: number,
   plan: ReturnType<typeof settlementPlan>, walls: readonly number[], from: number, goal: number,
-): void {
+): AnnexScaffold | null {
   const b = s.bounds;
   const { bounds: outer, front, side, sites, quay } = plan;
   const road = shade(C.slate, 1.16);
@@ -121,6 +131,9 @@ export function drawSettlement(
   const landmarkFloors = landmark ? landmark.target + Math.min(2, arch.clearance(landmark.target) / FH / 2) : 1;
   const count = sites.length;
   const t = s.traits;
+  let scaffold: AnnexScaffold | null = null;
+  const occupied = annexCount(goal, count);
+  const rising = occupied < count;
   sites.forEach(({ x, y, side, depth, outer }, i) => {
     const offset = 50 + i;
     const seed = t.seed ^ Math.imul(offset, 7919);
@@ -163,6 +176,15 @@ export function drawSettlement(
       };
       drawMass(pb, m, annex);
     }
+    const progress = rising ? occupied - i : end - last;
+    const candidate = (rising ? i === Math.floor(occupied) : progress > 0) && (!scaffold || progress > scaffold.progress);
+    // A floor already underway uses the usual construction animation.
+    if (candidate && Math.abs(built - last) < 1e-4) {
+      scaffold = {
+        x, y, w, d,
+        z: last * FH, progress, wall: walls[(i + 1) % walls.length],
+      };
+    }
     if (lotOpen) {
       const px = side ? x + 1 : x + 7;
       const py = side ? y + 7 : y + 1;
@@ -173,6 +195,7 @@ export function drawSettlement(
       drawTree(pb, x + 1, y);
     }
   });
+  return scaffold;
 }
 
 export const settlementClearance = DISTRICT_FLOORS * FH + ANNEX_ROOF_HEIGHT;

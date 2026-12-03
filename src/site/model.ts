@@ -12,6 +12,8 @@ export interface ModuleMetrics {
 export interface ProjectMetrics {
   modules: ModuleMetrics[];
   failingTests: number;
+  /** Absolute per-file line-count changes since the first scan. */
+  sessionLines?: number;
 }
 
 /** Floors grow with the square root of the line count, then flatten out. */
@@ -19,6 +21,28 @@ export function floorsFor(loc: number): number {
   if (loc <= 0) return 0;
   const f = Math.max(1, Math.round(1.1 * Math.sqrt(loc / 20)));
   return f <= 30 ? f : Math.round(30 + 8 * Math.log2(f / 30));
+}
+
+/** First whole line count that reaches the requested floor, including compressed heights. */
+export function linesForFloor(floor: number): number {
+  if (floor <= 1) return 1;
+  let high = Math.ceil(20 * (floor / 1.1) ** 2);
+  while (floorsFor(high) < floor) high *= 2;
+  let low = 1;
+  while (low < high) {
+    const mid = Math.floor((low + high) / 2);
+    if (floorsFor(mid) >= floor) high = mid;
+    else low = mid + 1;
+  }
+  return low;
+}
+
+/** Fraction of the line-count interval for a floor or a group of floors. */
+export function floorProgress(loc: number, from = floorsFor(loc), to = from + 1): number {
+  if (loc <= 0) return 0;
+  const start = linesForFloor(from);
+  const end = linesForFloor(to);
+  return Math.max(0, Math.min(1, (loc - start) / (end - start)));
 }
 
 /** Side length of a footprint in world units. Always a multiple of 3 so windows line up. */

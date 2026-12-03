@@ -216,7 +216,7 @@ describe('Scanner on a folder without git', () => {
 
   test('a rescan picks up edits, new files and deletions', async () => {
     const scanner = new Scanner(root);
-    await scanner.scan();
+    assert.equal((await scanner.scan()).metrics.sessionLines, 0);
     await put('app/main.py', 'a\nb\nc\nd\ne\n');
     // Same size and timestamp would look unchanged; make the timestamp differ for certain.
     const later = new Date(Date.now() + 5000);
@@ -228,6 +228,16 @@ describe('Scanner on a folder without git', () => {
       { name: 'app', files: 2, loc: 7 },
       { name: 'tools', files: 1, loc: 1 },
     ]);
+    assert.equal(snap.metrics.sessionLines, 4);
+    const concurrent = await Promise.all([scanner.scan(), scanner.scan()]);
+    assert.deepEqual(concurrent.map((s) => s.metrics.sessionLines), [4, 4]);
+    // Add and remove the same number of lines across two different files.
+    await put('app/main.py', 'a\nb\nc\n');
+    await put('tools/run.sh', 'echo hi\necho one\necho two\n');
+    const refactor = await scanner.scan();
+    assert.equal(refactor.loc, snap.loc);
+    assert.equal(refactor.metrics.sessionLines, 8);
+    assert.equal((await new Scanner(root).scan()).metrics.sessionLines, 0);
   });
 
   test('reads a blueprint when one exists', async () => {

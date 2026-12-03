@@ -79,6 +79,7 @@ function sails(pb: PixelBuffer, m: MassView, x: number, y: number, hub: number, 
 /** A windmill in a field of flowers. The sails turn faster while work is going on. */
 export const windmill: Archetype = {
   id: 'windmill',
+  scaffoldAtBase: true,
   label: 'Windmill',
   palettes: PALETTES,
   cap: [7, 1],

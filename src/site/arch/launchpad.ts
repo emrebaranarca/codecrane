@@ -54,6 +54,7 @@ const floorsOf = (m: Footing): number => Math.max(1, Math.round(m.target));
 /** A launch pad: a rocket that gains a stage with every floor, the tower that serves it, and the halls it was built in. */
 export const launchpad: Archetype = {
   id: 'launchpad',
+  scaffoldAtBase: true,
   label: 'Launch pad',
   palettes: PALETTES,
   cap: [11, 2],

@@ -141,6 +141,7 @@ function crown(pb: PixelBuffer, m: MassView, z: number): void {
 
 export const jukebox: Archetype = {
   id: 'jukebox',
+  scaffoldAtBase: true,
   label: 'Giant jukebox',
   palettes: PALETTES,
   cap: [4, 2],

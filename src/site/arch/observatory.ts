@@ -71,6 +71,7 @@ function dome(pb: PixelBuffer, m: MassView, x: number, y: number, z: number, r: 
 /** An observatory on a hill of pines: a round tower under a dome that turns while work is going on. */
 export const observatory: Archetype = {
   id: 'observatory',
+  scaffoldAtBase: true,
   label: 'Observatory',
   palettes: PALETTES,
   cap: [4, 1],

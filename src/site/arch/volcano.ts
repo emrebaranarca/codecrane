@@ -2,7 +2,7 @@ import { type Color, type PixelBuffer, hex, shade } from '../../engine/pixels';
 import { hash3 } from '../../engine/hash';
 import { type Archetype, FH, type Footing, type Scene } from '../archetype';
 import { CATALOG, inOrder } from '../catalog';
-import { SOIL, drawGround } from '../draw-ground';
+import { islandDeliveryStrip, SOIL, drawGround } from '../draw-ground';
 import { drawBricks, drawBush, drawCrates, drawLamp, drawSmoke } from '../draw-props';
 import { C, L } from '../palette';
 import { disc, pyramid, turned, water, waterSide } from '../shapes';
@@ -135,6 +135,7 @@ function shoreDist(s: Scene, x: number, y: number): number {
 /** A secret laboratory inside a round volcanic cone with flowing magma streams and a glowing crater. */
 export const volcano: Archetype = {
   id: 'volcano',
+  scaffoldAtBase: true,
   label: 'Volcano lab',
   palettes: PALETTES,
   cap: [5, 1],
@@ -388,6 +389,20 @@ export const volcano: Archetype = {
 
     // Asleep, the mountain only glows.
     if (m.active) drawSmoke(pb, cx, cy, z + 2, m.time, true);
+  },
+
+  workGround(s, x, y) {
+    const kind = islandOf(s.traits);
+    if (kind === 3) return true;
+    const b = s.bounds;
+    if (x < b.x0 + 2 || x >= b.x1 - 2 || y < b.y0 + 2 || y >= b.y1 - 2) return false;
+    const h = hash3(x, y, 7);
+    const limit = kind === 2 ? 2.1 + h * 0.9 : (kind === 1 ? 2.2 : 2.5) + h * 1.1;
+    return shoreDist(s, x, y) < limit;
+  },
+
+  deliveryStrip(s) {
+    if (islandOf(s.traits) !== 3) return islandDeliveryStrip(s);
   },
 
   ground(pb, s, pads) {

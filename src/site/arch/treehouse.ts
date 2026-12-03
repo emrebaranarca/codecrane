@@ -208,6 +208,7 @@ function bridge(pb: PixelBuffer, x: number, y: number, z: number, dx: number, dy
 
 export const treehouse: Archetype = {
   id: 'treehouse',
+  scaffoldAtBase: true,
   label: 'Treehouse village',
   palettes: PALETTES,
   cap: [6, 2],

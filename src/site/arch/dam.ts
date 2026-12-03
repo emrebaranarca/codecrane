@@ -144,6 +144,20 @@ export const dam: Archetype = {
     }
   },
 
+  workGround(s, x, y) {
+    const [r0, r1] = river(s);
+    return y >= 11 && (x < r0 - 1 || x > r1);
+  },
+
+  deliveryStrip(s) {
+    const { x0, y1 } = s.bounds;
+    const y = y1 - 8;
+    return {
+      x: x0 + 6, y, horizontal: true, truck: { x: x0, y },
+      quay: { x0, y0: y, x1: x0 + 22, y1 },
+    };
+  },
+
   ground(pb, s) {
     const b = s.bounds;
     const [r0, r1] = river(s);

@@ -144,6 +144,7 @@ function belfry(pb: PixelBuffer, m: MassView, z: number, open: boolean, roof: Co
 
 export const clocktower: Archetype = {
   id: 'clocktower',
+  scaffoldAtBase: true,
   label: 'Clock tower',
   palettes,
   cap: [8, 1],

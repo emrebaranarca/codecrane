@@ -210,6 +210,7 @@ function ticketRoof(pb: PixelBuffer, m: MassView, z: number, color: Color): void
 /** A train station: grand arched hall with moving clock, varied railway wings, platform, and a train loop. */
 export const station: Archetype = {
   id: 'station',
+  scaffoldAtBase: true,
   label: 'Train station',
   palettes: PALETTES,
   cap: [3, 2],
@@ -403,6 +404,14 @@ export const station: Archetype = {
       },
       s.path,
     );
+  },
+
+  workGround(s, _x, y) {
+    return y < s.pile.y || y >= s.pile.y + 6;
+  },
+
+  deliveryStrip(s) {
+    return { x: s.bounds.x1 - 8, y: Math.max(s.bounds.y0 + 1, s.pile.y - 20) };
   },
 
   props(pb, s) {
