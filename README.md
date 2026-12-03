@@ -43,6 +43,38 @@ npx codecrane --detach
 npx codecrane stop
 ```
 
+## Share it
+
+![This repository being built, from its first commit to today](docs/timelapse.gif)
+
+```sh
+npx codecrane snapshot [folder]
+npx codecrane timelapse [folder]
+```
+
+The snapshot writes `codecrane.png` with the project's current building, scaffold
+progress and recorded test cracks. It starts with completed floors
+(`--finished`) and includes a project caption unless you pass `--no-caption`.
+
+The timelapse writes `codecrane.gif`, a 12-second animation at 12 fps with a
+two-second hold at the end. It starts with an empty site, then builds the
+first commit. It samples up to 60 evenly spaced commits in first-parent order,
+including the first and HEAD, and uses fewer samples for shorter or lower-frame-rate
+exports so each construction step has screen time. The layout follows HEAD's
+module boundaries and slot order. Earlier modules absent at HEAD contribute to
+the caption totals and are omitted from the building. Use `--seconds N`, `--fps N`, or
+`--max-size MB` (default 8 MiB) to adjust it. A history with fewer than two
+commits exits with status 1.
+
+Both commands work offline without a running service. They accept
+`--out FILE` (relative paths start in the current directory), `--scale N`
+(whole pixels per art pixel), and `--background sky|dark|transparent`.
+By default they write into the project folder with a sky background. Timelapse
+reads Git trees and blobs directly. Its last metrics match a fresh scan of a
+clean HEAD for regular files whose working-tree contents match the blobs.
+Historical symlinks are skipped. Working-tree edits, untracked files and
+checkout filters can cause differences.
+
 ## Connect your coding agent
 
 ```
@@ -219,6 +251,8 @@ codecrane init [folder]           Connect the coding agents on this machine to i
 codecrane init [folder] --remove  Undo init.
 codecrane test -- <command>       Run a test command; its failures become cracks.
 codecrane blueprint [type]        Show or choose the building type.
+codecrane snapshot [folder]       Export the current building as a PNG.
+codecrane timelapse [folder]      Export first-parent Git history as an animated GIF.
 
   --detach      Start in the background and return.
   --browser     Use a browser tab instead of the floating window.

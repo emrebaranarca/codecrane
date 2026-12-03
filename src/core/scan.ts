@@ -10,14 +10,14 @@ import { changedLines, fingerprintLines } from './lines.ts';
 import { type FileStat, groupModules } from './modules.ts';
 
 /** Larger files are almost always data or generated output. */
-const MAX_FILE_BYTES = 512 * 1024;
+export const MAX_FILE_BYTES = 512 * 1024;
 /** Files read at once. */
 const PARALLEL = 24;
 
 /** Trimmed output from a git command run in `root`, or null if it fails. */
 function git(root: string, args: string[]): Promise<string | null> {
   return new Promise((resolve) => {
-    execFile('git', ['-C', root, ...args], { windowsHide: true }, (err, stdout) => {
+    execFile('git', ['-C', root, ...args], { windowsHide: true, env: { ...process.env, GIT_NO_LAZY_FETCH: '1', GIT_ALLOW_PROTOCOL: '' } }, (err, stdout) => {
       const line = err ? '' : stdout.trim();
       resolve(line === '' ? null : line);
     });

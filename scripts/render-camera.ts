@@ -3,6 +3,7 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import { dirname } from 'node:path';
 import { Camera, CAMERA_TRAVEL, composition } from '../src/ui/camera.ts';
 import { cropFade, FADE_BAND } from '../src/ui/crop-fade.ts';
+import { glyphs } from '../src/core/export/font.ts';
 import { png } from './png.ts';
 import { loadSite } from './site-node.ts';
 
@@ -21,11 +22,6 @@ const labels = [
   ['TOWER WHOLE', 'TOWER EARLY', 'TOWER LATE', 'TOWER WORK', 'TOWER YARD'],
   ['CASTLE WHOLE', 'CASTLE EARLY', 'CASTLE LATE', 'CASTLE WORK', 'CASTLE YARD'],
 ];
-const glyphs: Record<string, string> = {
-  ' ': '00000', '0': '75557', '1': '26227', '5': '74617', '8': '75757', A: '25755', C: '74447', D: '65556', E: '74647', H: '55755',
-  I: '72227', K: '55655', L: '44447', N: '57755', O: '75557', R: '65655', S: '74316', T: '72222',
-  W: '55577', Y: '55222',
-};
 const width = gap + (size + gap) * labels[0].length;
 const height = gap + (panelHeight + header + gap) * labels.length;
 const rgb = new Uint8Array(width * height * 3).fill(15);

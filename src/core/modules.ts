@@ -23,12 +23,14 @@ const sum = (files: FileStat[]): number => files.reduce((n, f) => n + f.loc, 0);
  * does not collapse into one giant building.
  *
  * `open` remembers which folders were opened last time. Pass the same set on
- * every call to keep module names stable as line counts drift.
+ * every call to keep module names stable as line counts drift. With a fixed
+ * layout, only the folders already in that set can open.
  */
 export function groupModules(
   files: FileStat[],
   rootName: string,
   open: Set<string> = new Set(),
+  fixed = false,
 ): ModuleMetrics[] {
   const out: ModuleMetrics[] = [];
   const add = (name: string, list: FileStat[]): void => {
@@ -58,11 +60,11 @@ export function groupModules(
       const share = total > 0 ? sum(inside) / total : 0;
       const hasSubfolders = inside.some((f) => f.path.indexOf('/', path.length + 1) >= 0);
       const threshold = open.has(path) ? CLOSE_BELOW : OPEN_AT;
-      if (depth < MAX_DEPTH && hasSubfolders && share >= threshold) {
-        open.add(path);
+      if (fixed ? open.has(path) : depth < MAX_DEPTH && hasSubfolders && share >= threshold) {
+        if (!fixed) open.add(path);
         collect(inside, `${path}/`, path, depth + 1);
       } else {
-        open.delete(path);
+        if (!fixed) open.delete(path);
         add(path, inside);
       }
     }

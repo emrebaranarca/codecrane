@@ -24,9 +24,26 @@ const USAGE = `Usage:
   codecrane init [folder]           Connect the coding agents on this machine to that project's building.
   codecrane init [folder] --remove  Undo init.
 
+  codecrane snapshot [folder]     Export the current building to PNG.
+  codecrane timelapse [folder]    Export first-parent Git history to animated GIF.
+
   codecrane test -- <command>       Run a test command; its failures show up as cracks.
   codecrane blueprint [type]        Show or choose the building:
                                     ${kindsInWords()}.
+
+Options for snapshot and timelapse:
+  --out FILE       Output path (defaults to codecrane.png or codecrane.gif in the project).
+  --scale N       Whole output pixels per art pixel (automatic by default).
+  --background sky|dark|transparent   Default: sky.
+
+Options for snapshot:
+  --no-caption    Omit the project caption.
+  --finished      Show completed floors (the default).
+
+Options for timelapse:
+  --seconds N     Total duration, including the final hold (default 12).
+  --fps N         Frames per second (default 12).
+  --max-size MB   Reduce scale or frame rate to fit this limit (default 8).
 
 Options for init:
   --agent LIST     Connect these instead of the ones found: claude, codex, antigravity (comma-separated).
@@ -419,6 +436,10 @@ async function main(): Promise<void> {
   if (argv.includes('-v') || argv.includes('--version')) {
     process.stdout.write(`${version()}\n`);
     return;
+  }
+  if (argv[0] === 'snapshot' || argv[0] === 'timelapse') {
+    const { runExport } = await import('./export/export.ts');
+    return runExport(argv[0], argv.slice(1));
   }
   if (argv[0] === 'blueprint') return blueprint(argv.slice(1));
   if (argv[0] === 'hook') {

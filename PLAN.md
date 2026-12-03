@@ -104,6 +104,34 @@ Kadrajdaki görüntü, yalnızca çizimin kesildiği kenarlarda kamerayla birlik
 yumuşakça saydamlaşır. Piksel çizimi net kalır ve genel görünüm ile pencerenin
 altındaki bilgi çubuğu değişmez.
 
+## Görüntü ve zaman atlamalı animasyon
+
+- `codecrane snapshot [klasör]` canlı tarayıcının sayımını, proje parmak izini
+  ve ruhsatı kullanarak PNG yazar. Katlar tamamlanmış halde görünür. İskele
+  ilerlemesi ve kayıtlı test çatlakları korunur. Ruhsatın gerekçesi PNG
+  açıklamasına yazılır.
+- `codecrane timelapse [klasör]`, ilk ebeveyn zincirinden commit sırasına göre
+  en fazla 60 örnek alır. İlk commit ve HEAD her zaman örneklenir. Bir güne
+  yığılan commit'ler de animasyona girer. Sahne boş parselde başlar. Her
+  örneğin inşasına kare ayırmak için kısa veya düşük kare hızlı çıktıda örnek
+  sayısı azalır. İkiden az commit varsa komut 1 koduyla çıkar.
+- `git ls-tree -r -l -z` dosya yollarını ve boyutlarını, açık kalan
+  `git cat-file --batch` süreci yeni blob'ların içeriğini okur. Satır sayıları
+  blob kimliğine göre önbelleğe alınır. Son kare, temiz HEAD'in yeni bir
+  taramasındaki modül sınırlarını ve bina sırasını bütün kareler kullanır.
+  HEAD'de bulunmayan eski modüller altyazı toplamında kalır ve çizime
+  girmez. Sembolik bağlar atlanır.
+  Çalışma ağacındaki değişiklikler ve Git'in dosyayı açarken uyguladığı
+  dönüşümler sayımları farklılaştırabilir.
+- Tek bir çizim sahnesi her oynatımda ölçümleri sırayla alır. Kamera, izdüşüm
+  koordinatlarına sabitlenir ve tuval önceki daha geniş veya yüksek parselleri
+  de kapsar. GIF kodlayıcısı ortak palet, LZW ve opak arka planlarda kare
+  farkları kullanır. Şeffaf arka planda hareket eden çizgilerin iz bırakmaması
+  için her kare kendi çizim alanını temizler.
+- CLI derlemesi çizim motorunu `lib/` içine alır. Node tarafındaki küçük
+  `ImageData` uyarlaması yeterlidir. Çizim sırasında Vite, tarayıcı veya servis
+  çalışmaz ve ağ bağlantısı kurulmaz.
+
 ## Aşamalar
 
 - [x] **1. Çizim motoru.** Tarayıcıda sahte veriyle büyüyen izometrik pixel

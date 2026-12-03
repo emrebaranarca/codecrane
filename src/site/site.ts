@@ -233,7 +233,7 @@ export class Site {
     this.planGrowth();
   }
 
-  setMetrics(m: ProjectMetrics): void {
+  setMetrics(m: ProjectMetrics, keepSlots = false): void {
     this.metrics = m;
     let lines = 0;
     let files = 0;
@@ -247,11 +247,17 @@ export class Site {
       this.settlementFrom = this.settlement;
       this.settlementGoal = scale;
     }
+    if (!keepSlots) this.assignSlots(m.modules);
+    this.rebuildCracks();
+    this.planGrowth();
+  }
+
+  private assignSlots(modules: ModuleMetrics[]): void {
     // A module keeps its slot while it has code, so buildings never swap places.
     // A slot whose module is gone and whose building is fully down can be reused.
-    const alive = new Set(m.modules.filter((x) => x.loc > 0).map((x) => x.name));
+    const alive = new Set(modules.filter((x) => x.loc > 0).map((x) => x.name));
     const known = new Set(this.slots.map((s) => s.id));
-    const fresh = m.modules
+    const fresh = modules
       .filter((x) => !known.has(x.name) && x.loc > 0)
       .sort((a, b) => b.loc - a.loc);
     for (const f of fresh) {
@@ -260,8 +266,6 @@ export class Site {
       if (vacant >= 0) this.slots[vacant] = slot;
       else if (this.slots.length < MAX_SLOTS) this.slots.push(slot);
     }
-    this.rebuildCracks();
-    this.planGrowth();
   }
 
   /** Jump straight to the finished state, with no construction animation. */
@@ -331,8 +335,8 @@ export class Site {
     return this.slots.map((s, i) => ({ id: s.id, target: targets[i], built: s.built }));
   }
 
-  update(dt: number): void {
-    this.time += dt;
+  update(dt: number, animateDetails = true): void {
+    if (animateDetails) this.time += dt;
     this.widen(dt);
     const targets = this.layout().targets;
     let working = false;
@@ -375,8 +379,12 @@ export class Site {
     this.level += (this.holding() - this.level) * Math.min(1, dt * 1.5 * this.speed);
   }
 
-  /** Override the measured scaffold progress for side-by-side previews. */
-  render(progressPreview?: number, trackCamera = false): ImageData {
+  /** Raster bounds in projected world coordinates, before camera or export composition. */
+  frameBounds(): SceneRect {
+    return this.frameGeometry().bounds;
+  }
+
+  private frameGeometry() {
     const lay = this.layout();
     const land = this.settlement > 0 ? settlementPlan(lay.bounds, this.settlement, this.arch.row !== undefined) : null;
     const b = land?.bounds ?? lay.bounds;
@@ -389,14 +397,20 @@ export class Site {
     const rowBottom = b.x1 + b.y1 + SOIL;
     const w = pMax - pMin + 2 * margin;
     const h = Math.ceil((rowBottom - rowTop + 2 * margin) / 8) * 8;
+    return { lay, land, top, bounds: { x: pMin - margin, y: rowBottom + margin - h, width: w, height: h } };
+  }
+
+  /** Override the measured scaffold progress for side-by-side previews. */
+  render(progressPreview?: number, trackCamera = false): ImageData {
+    const { lay, land, top, bounds: { x, y, width: w, height: h } } = this.frameGeometry();
     if (this.pb === null || this.pb.w !== w || this.pb.h !== h) {
       this.pb = new PixelBuffer(w, h);
     } else {
       this.pb.clear();
     }
     const pb = this.pb;
-    pb.ox = margin - pMin;
-    pb.oy = h - margin - rowBottom;
+    pb.ox = -x;
+    pb.oy = -y;
 
     const masses = this.views(lay);
     const scene: Scene = {
