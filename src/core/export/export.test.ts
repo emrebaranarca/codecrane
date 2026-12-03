@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { execFile } from 'node:child_process';
+import { createHash } from 'node:crypto';
 import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -8,6 +9,7 @@ import { after, before, test } from 'node:test';
 import { promisify } from 'node:util';
 import { inflateSync } from 'node:zlib';
 import { Scanner } from '../scan.ts';
+import { Gif, palette } from './gif.ts';
 import { readHistory } from './history.ts';
 
 const exec = promisify(execFile);
@@ -16,7 +18,7 @@ let scratch: string;
 let root: string;
 let cli: string;
 
-const git = (args: string[]) => exec('git', ['-C', root, ...args]);
+const git = (args: string[]) => exec('git', ['-C', root, ...args], { windowsHide: true });
 const run = (...args: string[]) => exec(process.execPath, [cli, ...args], { cwd: scratch });
 
 before(async () => {
@@ -148,7 +150,7 @@ test('timelapse rejects non-Git folders cleanly', async () => {
 });
 
 /** Test decoder for the encoder's global-table, noninterlaced, keep-previous frames. */
-function decodeGif(bytes: Buffer) {
+function decodeGif(bytes: Buffer, onFrame?: (rgb: Buffer) => void) {
   const { width, height } = inspectGif(bytes);
   const tableEnd = 13 + 3 * (2 << (bytes[10] & 7));
   const table = bytes.subarray(13, tableEnd);
@@ -212,6 +214,7 @@ function decodeGif(bytes: Buffer) {
     }
     assert.equal(pixel, w * h);
     first ??= Buffer.from(rgb);
+    onFrame?.(rgb);
   }
   return { width, height, first: first!, rgb };
 }
@@ -266,4 +269,57 @@ test('timelapse opens on bare ground and its last decoded building matches the H
   const finish = cropArt(last);
   assert(opening.height < finish.height);
   assert.deepEqual(finish, cropArt(snapshot));
+});
+
+
+test('an overfull animation keeps popular colors exact and decodes entirely within its global palette', () => {
+  const width = 100;
+  const height = 70;
+  const dominant = [0x6321ef, 0x128b6b, 0x0909d9];
+  let seed = 123;
+  const source = dominant.map((color) => Uint32Array.from({ length: width * height }, (_, i) => {
+    seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+    return i < 1000 ? color : (seed >>> 16) % 700;
+  }));
+  const histogram = new Map<number, number>();
+  for (const frame of source) {
+    for (const color of frame) histogram.set(color, (histogram.get(color) ?? 0) + 1);
+  }
+  assert(histogram.size > 600);
+  const { indices, table, reduced } = palette(histogram);
+  assert(reduced);
+  assert.equal(new Set(table.slice(1)).size, 255);
+  const gif = new Gif(width, height, 1, table, false);
+  for (const frame of source) gif.add(Uint8Array.from(frame, (color) => indices.get(color)!), 8);
+  const bytes = gif.finish();
+  const encodedColors = new Set(Array.from({ length: 255 }, (_, i) => bytes.readUIntLE(16 + i * 3, 3)));
+  assert.equal(encodedColors.size, 255);
+  assert.deepEqual(inspectGif(bytes), { width, height, frames: 3, duration: 24 });
+  let frame = 0;
+  decodeGif(bytes, (rgb) => {
+    for (let i = 0; i < width * height; i++) {
+      const pixel = rgb.readUIntLE(i * 3, 3);
+      assert(encodedColors.has(pixel));
+      if (i < 1000) assert.equal(pixel, dominant[frame]);
+      assert.equal(pixel, table[indices.get(source[frame][i])!]);
+    }
+    frame++;
+  });
+  assert.equal(frame, source.length);
+});
+
+test('an animation below the palette limit retains the original encoded bytes', () => {
+  const colors = [0x0f2747, 0xa6ef44, 0x030201, 0xffffff];
+  const { indices, table, reduced } = palette(new Map(colors.map((color) => [color, 1])), new Set([colors[2], colors[0]]));
+  assert.equal(reduced, false);
+  const gif = new Gif(80, 40, 2, table, false);
+  let seed = 123;
+  for (let frame = 0; frame < 3; frame++) {
+    gif.add(Uint8Array.from({ length: 3200 }, () => {
+      seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+      return indices.get(colors[seed >>> 30])!;
+    }), 8);
+  }
+  assert.equal(createHash('sha256').update(gif.finish()).digest('hex'),
+    '77e87ec34517d1c21c033a8c39f95d70b6e37dbdf824205f232bab6e1795bf51');
 });

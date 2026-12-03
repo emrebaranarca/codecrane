@@ -7,13 +7,14 @@ import { projectIdentity, Scanner } from '../scan.ts';
 import { readStatus } from '../status.ts';
 import { glyphs } from './font.ts';
 import { Gif, palette } from './gif.ts';
-import { readHistory, type Keyframe } from './history.ts';
+import { growthKeys, readHistory, type Keyframe } from './history.ts';
 import { png } from './png.ts';
 import { installImageData } from './image-data.ts';
 
 type Background = 'sky' | 'dark' | 'transparent';
 const backgrounds = { sky: [191, 217, 232, 255], dark: [31, 40, 55, 255], transparent: [0, 0, 0, 0] };
 const MARGIN = 8;
+const CAPTION_INK = { sky: 0xff342719, dark: 0xffeee7d8, transparent: 0xff342719 };
 const CAPTION_GAP = 12;
 const MAX_PIXELS = 16_000_000;
 
@@ -29,9 +30,8 @@ function captionText(text: string): string {
   return text.normalize('NFD').replace(/\p{Mark}/gu, '').toUpperCase().replace(/[^ A-Z0-9_.,|?-]/gu, '?');
 }
 
-function compose(image: ImageData, frame: SceneRect, canvas: SceneRect, background: Background, caption: string, lettering = 1): Uint8Array {
+function compose(image: ImageData, frame: SceneRect, canvas: SceneRect, background: Background, caption: string, lettering = 1, pixels = new Uint8Array(canvas.width * canvas.height * 4)): Uint8Array {
   const { width, height } = canvas;
-  const pixels = new Uint8Array(width * height * 4);
   const packed = new Uint32Array(pixels.buffer);
   const [r, g, b, a] = backgrounds[background];
   packed.fill((a << 24) | (b << 16) | (g << 8) | r);
@@ -43,23 +43,27 @@ function compose(image: ImageData, frame: SceneRect, canvas: SceneRect, backgrou
       if (ink >>> 24) packed[start + x] = ink;
     }
   }
-  const left = Math.floor((width - (caption.length * 4 - 1) * lettering) / 2);
-  const top = height - MARGIN - 5 * lettering;
-  const ink = background === 'dark' ? 0xffeee7d8 : 0xff342719;
-  if (background === 'transparent' && caption) {
-    for (let y = top - 2; y < top + 5 * lettering + 2; y++) {
-      packed.fill(0xffe8d9bf, y * width + left - 3, y * width + left + caption.length * 4 * lettering + 2);
+  const lines = caption.split('\n');
+  const ink = CAPTION_INK[background];
+  for (const [line, text] of lines.entries()) {
+    if (!text) continue;
+    const left = Math.floor((width - (text.length * 4 - 1) * lettering) / 2);
+    const top = height - MARGIN - (7 * (lines.length - line) - 2) * lettering;
+    if (background === 'transparent') {
+      for (let y = top - 2; y < top + 5 * lettering + 2; y++) {
+        packed.fill(0xffe8d9bf, y * width + left - 3, y * width + left + text.length * 4 * lettering + 2);
+      }
     }
-  }
-  for (let i = 0; i < caption.length; i++) {
-    const glyph = glyphs[caption[i]];
-    for (let y = 0; y < 5; y++) {
-      for (let x = 0; x < 3; x++) {
-        if (!(Number(glyph[y]) & (4 >> x))) continue;
-        const column = left + (i * 4 + x) * lettering;
-        for (let dy = 0; dy < lettering; dy++) {
-          const start = (top + y * lettering + dy) * width + column;
-          packed.fill(ink, start, start + lettering);
+    for (let i = 0; i < text.length; i++) {
+      const glyph = glyphs[text[i]];
+      for (let y = 0; y < 5; y++) {
+        for (let x = 0; x < 3; x++) {
+          if (!(Number(glyph[y]) & (4 >> x))) continue;
+          const column = left + (i * 4 + x) * lettering;
+          for (let dy = 0; dy < lettering; dy++) {
+            const start = (top + y * lettering + dy) * width + column;
+            packed.fill(ink, start, start + lettering);
+          }
         }
       }
     }
@@ -67,12 +71,12 @@ function compose(image: ImageData, frame: SceneRect, canvas: SceneRect, backgrou
   return pixels;
 }
 
-function canvasFor(frame: SceneRect, captionWidth: number, lettering = 1): SceneRect {
+function canvasFor(frame: SceneRect, captionWidth: number, lettering = 1, lines = 1): SceneRect {
   const extra = Math.max(0, captionWidth - frame.width);
   return {
     x: frame.x - MARGIN - Math.floor(extra / 2), y: frame.y - MARGIN,
     width: frame.width + extra + 2 * MARGIN,
-    height: frame.height + 2 * MARGIN + (captionWidth ? CAPTION_GAP + 5 * lettering : 0),
+    height: frame.height + 2 * MARGIN + (captionWidth ? CAPTION_GAP + (7 * lines - 2) * lettering : 0),
   };
 }
 
@@ -154,15 +158,24 @@ export async function runExport(command: 'snapshot' | 'timelapse', args: string[
   const site = siteFor(snap.seed, blueprint, snap.metrics);
   site.setMetrics({ modules: snap.metrics.modules, failingTests: status.failingTests });
   site.settle();
-  const name = captionText(snap.name);
-  const caption = options.caption
-    ? `${name.length > 36 ? name.slice(0, 33) + '...' : name} | ${number(snap.loc)} LINES | ${number(snap.files)} FILES | ${site.archetype.toUpperCase()}`
-    : '';
   const frame = site.frameBounds();
-  const canvas = canvasFor(frame, caption.length * 4);
+  const lettering = Math.max(2, Math.ceil(frame.width / 250));
+  const name = captionText(snap.name);
+  const fields = options.caption ? [
+    name.length > 36 ? name.slice(0, 33) + '...' : name,
+    `${number(snap.loc)} LINES`, `${number(snap.files)} FILES`, site.archetype.toUpperCase(),
+  ] : [];
+  const lines: string[] = [];
+  for (const field of fields) {
+    const combined = lines.length ? `${lines.at(-1)} | ${field}` : field;
+    if (lines.length && combined.length * 4 * lettering <= frame.width) lines[lines.length - 1] = combined;
+    else lines.push(field);
+  }
+  const caption = lines.join('\n');
+  const canvas = canvasFor(frame, Math.max(0, ...lines.map((line) => line.length * 4 * lettering)), lettering, lines.length);
   const scale = options.scale ?? Math.max(1, Math.round(1200 / Math.max(canvas.width, canvas.height)));
   if (canvas.width * canvas.height * scale ** 2 > MAX_PIXELS) throw new Error('Snapshot is too large. Reduce --scale.');
-  const pixels = compose(site.render(), frame, canvas, options.background, caption);
+  const pixels = compose(site.render(), frame, canvas, options.background, caption, lettering);
   await save(options.out, png(canvas.width, canvas.height, pixels, scale, 4, blueprint?.reason), canvas, scale);
 }
 
@@ -188,9 +201,9 @@ function transitionSteps(site: Site, keys: Keyframe[]): number[] {
       site.update(STEP, false);
       if (++steps > 4_000) throw new Error('The construction animation did not settle.');
     } while (site.busy);
-    // Allow the crane and water level to finish easing before moving on.
-    for (let i = 0; i < 24; i++) site.update(STEP, false);
-    return steps + 24;
+    // Finish easing between milestones without spending extra screen time on it.
+    site.settle();
+    return steps;
   });
 }
 
@@ -198,9 +211,8 @@ function frameBudget(seconds: number, fps: number) {
   const total = Math.max(5, Math.round(seconds * fps));
   const hold = Math.min(2, seconds / 3);
   const end = Math.min(total - 1, Math.max(3, Math.round(total * (1 - hold / seconds))));
-  const bare = Math.min(end - 2, Math.max(1, Math.round(total * Math.min(0.33 / seconds, 0.12))));
-  const firstEnd = Math.min(end - 1, Math.max(bare + 1, Math.floor(total / 4)));
-  return { total, end, bare, firstEnd };
+  const bare = Math.min(end - 2, Math.max(1, Math.round(total * 0.5 / seconds)) - 1);
+  return { total, end, bare };
 }
 
 function* animation(
@@ -208,16 +220,21 @@ function* animation(
   seconds: number, fps: number,
 ): Generator<{ site: Site; caption: string; delay: number; repeat: boolean; final: boolean }> {
   const site = emptySite(keys, seed, blueprint);
-  const { total, end, bare, firstEnd } = frameBudget(seconds, fps);
+  const { total, end, bare } = frameBudget(seconds, fps);
   const duration = Math.round(seconds * 100);
-  const laterWeights = steps.slice(1).map(Math.sqrt);
-  const weight = laterWeights.reduce((sum, next) => sum + next, 0);
-  const minimum = Math.min(4, Math.floor((end - firstEnd) / laterWeights.length));
-  const slack = end - firstEnd - minimum * laterWeights.length;
+  const weights = keys.map((key, i) => steps[i] > 1 ? Math.abs(key.loc - (keys[i - 1]?.loc ?? 0)) : 0);
+  const minimum = Math.min(3, Math.floor((end - bare) / keys.length));
+  const slack = end - bare - minimum * keys.length;
+  const rest = weights.slice(1).reduce((sum, next) => sum + next, 0);
+  const firstMinimum = weights[0] ? minimum : 1;
+  const firstShare = weights[0] / (rest + weights[0] || 1);
+  const firstExtra = Math.min(slack, Math.max(0, Math.floor(total / 4) - minimum), Math.round(slack * firstShare));
+  const laterSlack = slack - firstExtra + minimum - firstMinimum;
   let weightUsed = 0;
-  const ends = [firstEnd, ...laterWeights.map((value, i) => {
-    weightUsed += value;
-    return firstEnd + minimum * (i + 1) + Math.round(slack * weightUsed / weight);
+  const firstEnd = bare + firstMinimum + firstExtra;
+  const ends = [firstEnd, ...weights.slice(1).map((value, i) => {
+    weightUsed += rest ? value : 1;
+    return firstEnd + minimum * (i + 1) + Math.round(laterSlack * weightUsed / (rest || keys.length - 1));
   })];
 
   let key = -1;
@@ -237,7 +254,7 @@ function* animation(
         site.update(STEP, false);
         advanced++;
       }
-      if (i === end) site.settle(); // Canonicalize tiny residual easing after construction has finished.
+      if (i === ends[key]) site.settle();
     }
     const delay = Math.round((i + 1) * duration / total) - Math.round(i * duration / total);
     yield { site, caption, delay, repeat: (i > 0 && i <= bare) || i > end, final: i === end };
@@ -252,20 +269,15 @@ async function timelapse(root: string, options: Options): Promise<void> {
   let scale = options.scale;
   const budget = Math.floor(options.maxSize * 1024 * 1024);
   const sampleLimit = (rate: number): number => {
-    const { end, firstEnd } = frameBudget(options.seconds, rate);
-    return Math.min(60, 1 + Math.max(1, Math.floor((end - firstEnd) / 4)));
+    const { end, bare } = frameBudget(options.seconds, rate);
+    return Math.min(60, Math.max(2, Math.floor((end - bare) / 5)));
   };
-  const { frames: history, commits, blobReads, cacheHits } = await readHistory(root, console.error, sampleLimit(fps));
-  console.error(`${history.length}/${commits} commits sampled, ${blobReads} blobs read, ${cacheHits} cache hits (${((performance.now() - start) / 1000).toFixed(2)} s)`);
+  const { frames: history, probes, commits, blobReads, cacheHits } = await readHistory(root, console.error, sampleLimit(fps));
+  console.error(`${history.length} keyframes from ${probes.length}/${commits} commits probed, ${blobReads} blobs read, ${cacheHits} cache hits (${((performance.now() - start) / 1000).toFixed(2)} s)`);
   history.at(-1)!.metrics.failingTests = status.failingTests;
-  let frames = history;
-  let steps = transitionSteps(emptySite(frames, seed, blueprint), frames);
   for (;;) {
-    const count = Math.min(history.length, sampleLimit(fps));
-    if (count !== frames.length) {
-      frames = Array.from({ length: count }, (_, i) => history[Math.round(i * (history.length - 1) / (count - 1))]);
-      steps = transitionSteps(emptySite(frames, seed, blueprint), frames);
-    }
+    const frames = growthKeys(probes, sampleLimit(fps));
+    const steps = transitionSteps(emptySite(frames, seed, blueprint), frames);
     const walk = () => animation(frames, seed, blueprint, steps, options.seconds, fps);
     let bounds: SceneRect | undefined;
     for (const { site } of walk()) {
@@ -274,44 +286,88 @@ async function timelapse(root: string, options: Options): Promise<void> {
     }
     const lettering = 2;
     const canvas = canvasFor(bounds!, Math.max(...frames.map((frame) => historyCaption(frame).length * 4 * lettering)), lettering);
-    scale ??= Math.max(1, Math.round(800 / Math.max(canvas.width, canvas.height)));
-    const draw = (site: Site, caption: string) => compose(site.render(), site.frameBounds(), canvas, options.background, caption, lettering);
-    const fits = canvas.width * canvas.height * scale ** 2 <= MAX_PIXELS
-      && Math.max(canvas.width, canvas.height) * scale <= 65535;
-    if (fits) {
-      console.error(`Rendering GIF at ${fps} fps, scale ${scale}`);
-      const histogram = new Map<number, number>();
-      const finalColors = new Set<number>();
-      for (const { site, caption, repeat, final } of walk()) {
-        if (repeat) continue;
-        for (const pixel of new Uint32Array(draw(site, caption).buffer)) {
+    const longSide = Math.max(canvas.width, canvas.height);
+    const pixels = canvas.width * canvas.height;
+    const ceiling = Math.max(1, Math.min(Math.floor(Math.sqrt(MAX_PIXELS / pixels)), Math.floor(65535 / longSide)));
+    scale = Math.min(options.scale ?? Math.max(1, Math.floor(1200 / longSide)), ceiling);
+    if (pixels > MAX_PIXELS || longSide > 65535) throw new Error('GIF canvas is too large.');
+    const rgba = new Uint8Array(pixels * 4);
+    const packed = new Uint32Array(rgba.buffer);
+    const { end, bare, total } = frameBudget(options.seconds, fps);
+    const draw = (site: Site, caption: string, frame: number) => {
+      compose(site.render(), site.frameBounds(), canvas, options.background, caption, lettering, rgba);
+      const bars = Math.max(1, Math.ceil(2 * options.seconds * (end - bare) / total));
+      const progress = Math.floor(Math.max(0, Math.min(end, frame) - bare) * bars / (end - bare)) / bars;
+      const width = Math.floor(canvas.width / 2);
+      const start = (canvas.height - 4) * canvas.width + Math.floor((canvas.width - width) / 2);
+      packed.fill(CAPTION_INK[options.background], start, start + Math.round(width * progress));
+    };
+
+    const histogram = new Map<number, number>();
+    const finalColors = new Set<number>();
+    const anchors = new Set([0, ...Array.from({ length: 6 }, (_, i) => Math.round(end * (i + 1) / 6))]);
+    const samples = new Map<number, Uint32Array>();
+    const keepSample = (i: number) => anchors.has(i) || anchors.has(i + 1);
+    let i = 0;
+    for (const { site, caption, repeat, final } of walk()) {
+      if (!repeat || keepSample(i)) draw(site, caption, i);
+      if (keepSample(i)) samples.set(i, packed.slice());
+      const delayWeight = final ? total - end : i === 0 ? bare + 1 : 1;
+      if (!repeat) {
+        for (const pixel of packed) {
           if (pixel >>> 24 === 0) continue;
           const rgb = pixel & 0xffffff;
           if (final) finalColors.add(rgb);
-          histogram.set(rgb, (histogram.get(rgb) ?? 0) + 1);
+          histogram.set(rgb, (histogram.get(rgb) ?? 0) + delayWeight);
         }
       }
-      const { indices, table } = palette(histogram, finalColors);
-      const gif = new Gif(canvas.width, canvas.height, scale, table, options.background === 'transparent');
-      let indexed: Uint8Array | undefined;
+      i++;
+    }
+    const { indices, table, reduced } = palette(histogram, finalColors);
+    const index = (source: Uint32Array, target = new Uint8Array(pixels)) => {
+      for (let i = 0; i < source.length; i++) {
+        const pixel = source[i];
+        target[i] = pixel >>> 24 ? indices.get(pixel & 0xffffff)! : 0;
+      }
+      return target;
+    };
+    const indexedSamples = new Map([...samples].map(([i, sample]) => [i, index(sample)]));
+    samples.clear();
+    const transparent = options.background === 'transparent';
+    for (; scale >= 1; scale--) {
+      if (pixels * scale ** 2 > MAX_PIXELS || longSide * scale > 65535) continue;
+      const sampleGif = new Gif(canvas.width, canvas.height, scale, table, transparent);
+      for (const anchor of anchors) {
+        sampleGif.add(indexedSamples.get(anchor)!, 1, indexedSamples.get(anchor - 1));
+      }
+      // Each sample uses its actual predecessor, so these bytes are a lower bound.
+      if (sampleGif.size > budget) continue;
+      console.error(`Rendering GIF at ${fps} fps, scale ${scale}`);
+      const gif = new Gif(canvas.width, canvas.height, scale, table, transparent);
+      let indexed = new Uint8Array(pixels);
+      let scratch = new Uint8Array(pixels);
+      let frame = 0;
       for (const { site, caption, delay, repeat } of walk()) {
-        if (!repeat || !indexed) {
-          const pixels = new Uint32Array(draw(site, caption).buffer);
-          indexed = Uint8Array.from(pixels, (pixel) => pixel >>> 24 ? indices.get(pixel & 0xffffff)! : 0);
+        if (!repeat) {
+          const sample = indexedSamples.get(frame);
+          if (sample) scratch.set(sample);
+          else {
+            draw(site, caption, frame);
+            index(packed, scratch);
+          }
+          [indexed, scratch] = [scratch, indexed];
         }
         gif.add(indexed, delay);
         if (gif.size > budget) break;
+        frame++;
       }
-      if (gif.size <= budget) return save(options.out, gif.finish(), canvas, scale);
+      if (gif.size <= budget) {
+        if (reduced) console.error(`GIF colors reduced from ${histogram.size} to 255.`);
+        return save(options.out, gif.finish(), canvas, scale);
+      }
     }
-    if (scale > 1) {
-      scale--;
-      console.error(`Reducing scale to ${scale} to fit the output limit.`);
-    } else if (fps > 1) {
-      fps = Math.max(1, Math.floor(fps * 0.75));
-      console.error(`Reducing frame rate to ${fps} fps to fit the output limit.`);
-    } else {
-      throw new Error('GIF exceeds --max-size even at scale 1 and 1 fps. Increase the limit or shorten --seconds.');
-    }
+    if (fps === 1) throw new Error('GIF exceeds --max-size even at scale 1 and 1 fps. Increase the limit or shorten --seconds.');
+    fps = Math.max(1, Math.floor(fps * 0.75));
+    console.error(`Reducing frame rate to ${fps} fps to fit the output limit.`);
   }
 }

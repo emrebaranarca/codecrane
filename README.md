@@ -55,16 +55,22 @@ npx codecrane timelapse [folder]
 The snapshot writes `codecrane.png` with the project's current building, scaffold
 progress and recorded test cracks. It starts with completed floors
 (`--finished`) and includes a project caption unless you pass `--no-caption`.
+The caption scales with the building width and wraps as needed.
 
 The timelapse writes `codecrane.gif`, a 12-second animation at 12 fps with a
-two-second hold at the end. It starts with an empty site, then builds the
-first commit. It samples up to 60 evenly spaced commits in first-parent order,
-including the first and HEAD, and uses fewer samples for shorter or lower-frame-rate
-exports so each construction step has screen time. The layout follows HEAD's
+two-second hold at the end. The empty plot appears for about half a second.
+The export probes first-parent commits and selects up to 60 keyframes based on
+changes in counted lines, with some weight given to quiet stretches of history.
+It includes the first commit and HEAD. Larger changes get more screen time.
+Shorter or lower-frame-rate exports use fewer keyframes. The layout follows HEAD's
 module boundaries and slot order. Earlier modules absent at HEAD contribute to
 the caption totals and are omitted from the building. Use `--seconds N`, `--fps N`, or
 `--max-size MB` (default 8 MiB) to adjust it. A history with fewer than two
-commits exits with status 1.
+commits exits with status 1. Automatic GIF sizing starts at the largest whole
+scale that fits a 1,200 px long side, with native size as the minimum. It checks
+the byte budget and reduces scale before reducing frame rate. GIFs keep up to
+255 exact opaque colors. Above that, rare colors map to nearby colors without
+dithering, and the CLI reports the reduction.
 
 Both commands work offline without a running service. They accept
 `--out FILE` (relative paths start in the current directory), `--scale N`

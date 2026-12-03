@@ -18,6 +18,7 @@ async function git(root: string, args: string[]): Promise<string> {
 
 export interface Keyframe extends Omit<Snapshot, 'seed' | 'name'> {
   date: string;
+  commitIndex: number;
 }
 
 /** One pipe for all cache misses. Read each binary reply by its advertised byte length. */
@@ -25,6 +26,7 @@ class Blobs {
   private child;
   private chunks;
   private pending = Buffer.alloc(0);
+  private body = Buffer.allocUnsafe(MAX_FILE_BYTES);
   private done;
   private failure: Error | undefined;
   readonly counts = new Map<string, number>();
@@ -47,8 +49,6 @@ class Blobs {
   }
 
   async count(id: string, size: number): Promise<number> {
-    const hit = this.counts.get(id);
-    if (hit !== undefined) return hit;
     this.child.stdin.write(id + '\n');
     let newline = this.pending.indexOf(10);
     while (newline < 0) {
@@ -59,9 +59,27 @@ class Blobs {
       throw new Error(`Git could not read blob ${id}.`);
     }
     this.pending = this.pending.subarray(newline + 1);
-    while (this.pending.length <= size) await this.fill();
-    const loc = countLines(this.pending.subarray(0, size));
-    this.pending = this.pending.subarray(size + 1);
+    // Keep the common one-chunk reply zero-copy. Large blobs are copied at most once.
+    let body = this.pending.subarray(0, size);
+    if (body.length < size) {
+      const initial = body;
+      body = this.body.subarray(0, size);
+      initial.copy(body);
+      let written = initial.length;
+      this.pending = this.pending.subarray(written);
+      while (written < size) {
+        if (this.pending.length === 0) await this.fill();
+        const take = Math.min(this.pending.length, size - written);
+        this.pending.copy(body, written, 0, take);
+        written += take;
+        this.pending = this.pending.subarray(take);
+      }
+    } else {
+      this.pending = this.pending.subarray(size);
+    }
+    if (this.pending.length === 0) await this.fill();
+    this.pending = this.pending.subarray(1);
+    const loc = countLines(body);
     this.counts.set(id, loc);
     this.reads++;
     return loc;
@@ -71,6 +89,31 @@ class Blobs {
     this.child.stdin.end();
     await this.done;
   }
+}
+
+/** Choose milestones from measured growth, with a commit-order floor for quiet history. */
+export function growthKeys(probes: Keyframe[], limit: number): Keyframe[] {
+  if (probes.length <= limit) return probes;
+  const last = probes.length - 1;
+  const commits = probes[last].commitIndex;
+  const floor = Math.max(1, probes[last].loc) / 4;
+  const distance = [0];
+  for (let i = 1; i <= last; i++) {
+    distance.push(distance[i - 1] + Math.abs(probes[i].loc - probes[i - 1].loc)
+      + floor * (probes[i].commitIndex - probes[i - 1].commitIndex) / commits);
+  }
+  const selected = new Set([0, last]);
+  if (limit > 2 && !probes[0].loc) {
+    const rise = probes.findIndex((probe) => probe.metrics.modules.length > 0);
+    if (rise > 0 && rise < last && distance[rise] < distance[last] / (limit - 1)) selected.add(rise);
+  }
+  const intervals = limit - selected.size + 1;
+  for (let i = 1, at = 1; i < intervals; i++) {
+    const target = distance[last] * i / intervals;
+    while (at < last && target > (distance[at] + distance[at + 1]) / 2) at++;
+    selected.add(at);
+  }
+  return probes.filter((_, i) => selected.has(i));
 }
 
 export async function readHistory(root: string, progress: (message: string) => void = () => {}, maxKeys = 60) {
@@ -85,8 +128,13 @@ export async function readHistory(root: string, progress: (message: string) => v
   const commits = log.trim().split(/\r?\n/);
   if (commits.length < 2) throw new Error('Timelapse needs at least two commits on the current branch.');
 
-  // Equal intervals in commit order keep bursts visible even when dates are identical.
-  const count = Math.min(commits.length, maxKeys);
+  // Bound the work on long histories. Extra early probes resolve the startup years.
+  const last = commits.length - 1;
+  const intervals = Math.min(last, Math.ceil(1.5 * (maxKeys - 1)));
+  const candidates = new Set(Array.from({ length: intervals + 1 }, (_, i) => Math.round(i * last / intervals)));
+  for (const divisor of [2, 4, 8, 16]) candidates.add(Math.round(last / intervals / divisor));
+  const indices = [...candidates].sort((a, b) => a - b);
+  const count = indices.length;
   const name = basename(root);
   const frames: Keyframe[] = [];
   const blobs = new Blobs(root);
@@ -97,7 +145,8 @@ export async function readHistory(root: string, progress: (message: string) => v
     let headNames = new Set<string>();
     for (let read = 0; read < count; read++) {
       const i = read === 0 ? count - 1 : read - 1;
-      const [commit, date] = commits[Math.round(i * (commits.length - 1) / (count - 1))].split(' ');
+      const commitIndex = indices[i];
+      const [commit, date] = commits[commitIndex].split(' ');
       const tree = await git(root, [
         'ls-tree', '-r', '-l', '-z', '--full-tree', commit, '--', ...(prefix ? [`:(literal)${prefix}`] : []),
       ]);
@@ -110,8 +159,9 @@ export async function readHistory(root: string, progress: (message: string) => v
         const [mode, type, id, bytes] = tree.slice(start, tab).split(/ +/);
         start = end + 1;
         if (type !== 'blob' || !mode.startsWith('100') || Number(bytes) > MAX_FILE_BYTES || !isCounted(path)) continue;
-        if (blobs.counts.has(id)) cacheHits++;
-        const loc = await blobs.count(id, Number(bytes));
+        const cached = blobs.counts.get(id);
+        if (cached !== undefined) cacheHits++;
+        const loc = cached ?? await blobs.count(id, Number(bytes));
         if (loc > 0) stats.push({ path, loc });
       }
       stats.sort((a, b) => a.path < b.path ? -1 : a.path > b.path ? 1 : 0);
@@ -119,7 +169,7 @@ export async function readHistory(root: string, progress: (message: string) => v
       const modules = groupModules(stats, name, open, !isHead);
       if (isHead) headNames = new Set(modules.map((module) => module.name));
       frames[i] = {
-        date, files: stats.length, loc: stats.reduce((sum, file) => sum + file.loc, 0),
+        date, commitIndex, files: stats.length, loc: stats.reduce((sum, file) => sum + file.loc, 0),
         metrics: { modules: modules.filter((module) => headNames.has(module.name)), failingTests: 0 },
       };
       if (read === 0 || (read + 1) % 10 === 0 || read + 1 === count) progress(`Read history ${read + 1}/${count}`);
@@ -127,5 +177,5 @@ export async function readHistory(root: string, progress: (message: string) => v
   } finally {
     await blobs.close();
   }
-  return { frames, commits: commits.length, blobReads: blobs.reads, cacheHits };
+  return { frames: growthKeys(frames, maxKeys), probes: frames, commits: commits.length, blobReads: blobs.reads, cacheHits };
 }

@@ -109,11 +109,13 @@ altındaki bilgi çubuğu değişmez.
 - `codecrane snapshot [klasör]` canlı tarayıcının sayımını, proje parmak izini
   ve ruhsatı kullanarak PNG yazar. Katlar tamamlanmış halde görünür. İskele
   ilerlemesi ve kayıtlı test çatlakları korunur. Ruhsatın gerekçesi PNG
-  açıklamasına yazılır.
-- `codecrane timelapse [klasör]`, ilk ebeveyn zincirinden commit sırasına göre
-  en fazla 60 örnek alır. İlk commit ve HEAD her zaman örneklenir. Bir güne
-  yığılan commit'ler de animasyona girer. Sahne boş parselde başlar. Her
-  örneğin inşasına kare ayırmak için kısa veya düşük kare hızlı çıktıda örnek
+  açıklamasına yazılır. Altyazı çizimin genişliğine göre ölçeklenir ve
+  gerektiğinde birden çok satıra bölünür.
+- `codecrane timelapse [klasör]`, ilk ebeveyn zincirindeki commit'leri ölçer
+  ve en fazla 60 ana kareyi satır sayısındaki değişime göre seçer. Değişimin
+  az olduğu dönemlere de commit aralığına göre pay verilir. İlk commit ve
+  HEAD her zaman seçilir. Boş parsel yaklaşık yarım saniye görünür. Büyük
+  değişimler daha uzun sürer. Kısa veya düşük kare hızlı çıktıda ana kare
   sayısı azalır. İkiden az commit varsa komut 1 koduyla çıkar.
 - `git ls-tree -r -l -z` dosya yollarını ve boyutlarını, açık kalan
   `git cat-file --batch` süreci yeni blob'ların içeriğini okur. Satır sayıları
@@ -127,7 +129,12 @@ altındaki bilgi çubuğu değişmez.
   koordinatlarına sabitlenir ve tuval önceki daha geniş veya yüksek parselleri
   de kapsar. GIF kodlayıcısı ortak palet, LZW ve opak arka planlarda kare
   farkları kullanır. Şeffaf arka planda hareket eden çizgilerin iz bırakmaması
-  için her kare kendi çizim alanını temizler.
+  için her kare kendi çizim alanını temizler. Otomatik ölçekleme, uzun
+  kenarı 1.200 pikseli aşmayan en büyük tam sayı ölçeğiyle başlar.
+  Gerekirse ölçek, ardından kare hızı düşürülür. Saydamlığa ayrılan
+  girişin yanında 255 opak renk kullanılabilir. Bu sınır aşılırsa
+  sık kullanılan renkler korunur, seyrek renkler en yakın renge
+  eşlenir ve azaltma standart hata akışında bildirilir.
 - CLI derlemesi çizim motorunu `lib/` içine alır. Node tarafındaki küçük
   `ImageData` uyarlaması yeterlidir. Çizim sırasında Vite, tarayıcı veya servis
   çalışmaz ve ağ bağlantısı kurulmaz.
