@@ -400,8 +400,8 @@ Yayınlamak için kalanlar:
   yayını engeller. Yayına karar verilince kaldırılır.
 - npm'de `codecrane` adının hâlâ boş olduğu doğrulanmalı.
 - Yayın betiği (`release.yml`) hiç çalışmadı. Bir `NPM_TOKEN` tanımlanmalı.
-- Lisans MIT, telif satırında git kullanıcı adı yazıyor. İkisi de
-  değiştirilebilir.
+- Lisans MIT olarak kesinleşti (proje sahibinin kararı, 6 Aralık 2026).
+  Telif satırı: "Copyright (c) 2026 Emre Baran ARCA".
 - Depo gizli. Açık kaynak yayın için herkese açık yapılmalı.
 
 ## 6. aşama planı: Claude dışındaki araçlar
