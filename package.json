@@ -1,6 +1,6 @@
 {
   "name": "codecrane",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Your codebase as a living construction site: a pixel-art building in the corner of your screen that grows as you and your coding agent write code.",
   "keywords": [
     "claude-code",
