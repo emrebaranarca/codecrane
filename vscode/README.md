@@ -2,6 +2,8 @@
 
 Your codebase as a living construction site, in the sidebar.
 
+![A pixel-art building with a tower crane beside it](https://raw.githubusercontent.com/emrebaranarca/codecrane/master/docs/codecrane.png)
+
 CodeCrane draws the folder you have open as a small pixel-art building that
 grows as you and your coding agent write code. Write code and a floor goes
 up. Delete code and floors come down. Break a test and a crack runs down the
