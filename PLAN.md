@@ -907,7 +907,7 @@ silinir.
 
 ## Yayın provası
 
-**0.1.0, 6 Aralık 2026'da npm'e yayınlandı** (`v0.1.0` etiketi, `release.yml` ilk kez gerçek etiketle koştu; 24 dosya, üç sistemin penceresi içinde). Temiz bir klasörde `npx codecrane` ile yardım, `snapshot`, `--detach` ve `stop` denendi. Yayın anahtarı (`NPM_TOKEN`) 13 Aralık 2026'da biter; npm, iki adımlı doğrulamayı atlayan anahtarlarla doğrudan yayını Ocak 2027'de kısıtlıyor, bu yüzden bir sonraki sürümden önce `release.yml` güvenilir yayına (OIDC) geçirilmeli. Eklenti henüz yayınlanmadı; `vscode/package.json`'da `"private": true` duruyor. Aşağıdaki notlar yayın öncesi provadan kalmadır.
+**0.1.0, 6 Aralık 2026'da npm'e yayınlandı** (`v0.1.0` etiketi, `release.yml` ilk kez gerçek etiketle koştu; 24 dosya, üç sistemin penceresi içinde). Temiz bir klasörde `npx codecrane` ile yardım, `snapshot`, `--detach` ve `stop` denendi. Aynı gün yayın anahtarsız yönteme geçirildi: npm'de paketin ayarlarında güvenilir yayıncı olarak `emrebaranarca/codecrane`, `release.yml` tanımlı ve yalnızca bekletmeye izinli ("Allow npm publish" kapalı). `release.yml` artık `npm stage publish` çalıştırır (npm 11.21 ya da sonrası gerekir, iş akışı kurar); sürüm npm'e yüklenir ama hesap sahibi npmjs.com'da "Staged Packages" sayfasından iki adımlı doğrulamayla onaylamadan yayına çıkmaz. Bu akış 0.1.1 ile denendi (içerik 0.1.0 ile aynı). Depodaki `NPM_TOKEN` sırrı artık kullanılmıyor; anahtarın kendisi 13 Aralık 2026'da biter. Eklenti henüz yayınlanmadı; `vscode/package.json`'da `"private": true` duruyor. Aşağıdaki notlar yayın öncesi provadan kalmadır.
 
 - **npm paketi:** `npm pack` 20 dosya, yaklaşık 194 KB (yalnızca macOS
   penceresiyle; yayında üç sistemin penceresi birden girer). Temiz bir
