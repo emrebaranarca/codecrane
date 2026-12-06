@@ -5,11 +5,17 @@ name: Release
 #
 #   npm version 0.1.0 && git push --follow-tags
 #
-# Needs an NPM_TOKEN secret, and "private": true removed from package.json.
+# Publishes without a stored token: npm trusts this workflow file in this
+# repository (package settings on npmjs.com, "Trusted publishing"), and the
+# publish job proves who it is with a short-lived GitHub identity token.
+# The file name and the repository in package.json must match that setting.
 
 on:
   push:
     tags: ['v*']
+
+permissions:
+  contents: read
 
 jobs:
   window:
@@ -54,12 +60,16 @@ jobs:
     name: Publish to npm
     needs: window
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
     steps:
       - uses: actions/checkout@v4
+      # Trusted publishing needs npm 11.5.1 or later, which Node 24 carries.
+      # No dependency cache in the job that publishes.
       - uses: actions/setup-node@v4
         with:
-          node-version: 22
-          cache: npm
+          node-version: 24
           registry-url: https://registry.npmjs.org
       - run: npm ci
       - run: npm test
@@ -74,7 +84,6 @@ jobs:
       - run: chmod +x bin/darwin/codecrane-window bin/linux-x64/codecrane-window
       - run: ls -lR bin
 
+      - run: npm --version
       - name: Publish
         run: npm publish
-        env:
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
