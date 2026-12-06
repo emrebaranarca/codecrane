@@ -907,7 +907,7 @@ silinir.
 
 ## Yayın provası
 
-Hiçbir şey yayınlanmadı; `"private": true` iki `package.json`'da da duruyor.
+**0.1.0, 6 Aralık 2026'da npm'e yayınlandı** (`v0.1.0` etiketi, `release.yml` ilk kez gerçek etiketle koştu; 24 dosya, üç sistemin penceresi içinde). Temiz bir klasörde `npx codecrane` ile yardım, `snapshot`, `--detach` ve `stop` denendi. Yayın anahtarı (`NPM_TOKEN`) 13 Aralık 2026'da biter; npm, iki adımlı doğrulamayı atlayan anahtarlarla doğrudan yayını Ocak 2027'de kısıtlıyor, bu yüzden bir sonraki sürümden önce `release.yml` güvenilir yayına (OIDC) geçirilmeli. Eklenti henüz yayınlanmadı; `vscode/package.json`'da `"private": true` duruyor. Aşağıdaki notlar yayın öncesi provadan kalmadır.
 
 - **npm paketi:** `npm pack` 20 dosya, yaklaşık 194 KB (yalnızca macOS
   penceresiyle; yayında üç sistemin penceresi birden girer). Temiz bir
@@ -943,8 +943,7 @@ yüklemez (yazı tipi, izleme, analiz yok).
 Pages'e yayınlar. Alan adı `codecrane.tech` (GitHub öğrenci paketiyle
 6 Aralık 2026'da bir yıllığına ücretsiz alındı, kayıt firması get.tech /
 Namify; otomatik yenileme kapalı, yenileme yılda 29,99 dolar; bitiş
-6 Aralık 2027). Sayfadaki "ilk sürüm hazırlanıyor" notu npm'e ilk yayında
-kaldırılmalı.
+6 Aralık 2027).
 
 ## Bilinen sınırlar
 
