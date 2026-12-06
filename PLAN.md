@@ -376,7 +376,7 @@ Bu aşamada bulunan ve düzeltilen hata:
 
 ## GitHub ve CI
 
-Depo: `emrebaranarca/codecrane` (gizli). İlk gönderimden sonraki CI
+Depo: `emrebaranarca/codecrane` (6 Aralık 2026'da herkese açıldı; commit'lerdeki e-posta GitHub'ın gizli adresiyle değiştirilip temiz geçmiş yeni depoya gönderildi, eski depo `codecrane-old-private` adıyla gizli yedek). İlk gönderimden sonraki CI
 sonuçları:
 
 | Sistem | Birim testleri | Rust testleri | Pencere kontrolleri | Paket kurulup çalıştı |
