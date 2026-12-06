@@ -23,6 +23,8 @@
     "scripts",
     "vscode/src",
     "vscode/test",
-    "vite.config.ts"
+    "vite.config.ts",
+    "vite.site.config.ts",
+    "web"
   ]
 }

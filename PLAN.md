@@ -930,6 +930,22 @@ Gerçek yayın için hesap sahibinin yapması gerekenler, sırayla:
    hesabını açmak ve `.vsix` dosyasını yüklemek. Yayıncı adının boş olup
    olmadığı kontrol edilmedi.
 
+## Site: codecrane.tech
+
+`web/` tek sayfalık tanıtım sitesidir (`npm run build:site`, çıktı
+`dist-site/`). Üstteki bina resim değildir: pencerenin kullandığı `Site`
+sınıfı tarayıcıda çalışır, uydurma bir proje kendi kendine yazılır,
+ziyaretçi kod yazıp silebilir, test bozabilir, türü değiştirebilir. Başlık,
+görüntü altyazılarındaki 3x5 piksel harflerle çizilir. Sayfa dış kaynak
+yüklemez (yazı tipi, izleme, analiz yok).
+
+`.github/workflows/site.yml` master'a her ilgili gönderimde siteyi GitHub
+Pages'e yayınlar. Alan adı `codecrane.tech` (GitHub öğrenci paketiyle
+6 Aralık 2026'da bir yıllığına ücretsiz alındı, kayıt firması get.tech /
+Namify; otomatik yenileme kapalı, yenileme yılda 29,99 dolar; bitiş
+6 Aralık 2027). Sayfadaki "ilk sürüm hazırlanıyor" notu npm'e ilk yayında
+kaldırılmalı.
+
 ## Bilinen sınırlar
 
 - Kat sınırı olan türlerde kod silmek çoğu zaman kat sökmez, binayı daraltır.

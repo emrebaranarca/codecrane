@@ -13,3 +13,4 @@ vscode/pages
 *.vsix
 .codecrane/
 workshop
+dist-site

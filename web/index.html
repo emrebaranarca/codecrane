@@ -1,0 +1,211 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CodeCrane: your code, as a building</title>
+<meta name="description" content="CodeCrane draws your project as a small pixel-art building in the corner of your screen. Write code and a floor goes up.">
+<meta property="og:title" content="CodeCrane: your code, as a building">
+<meta property="og:description" content="A small pixel-art building in the corner of your screen that grows as you and your coding agent write code.">
+<meta property="og:image" content="https://codecrane.tech/card.png">
+<meta property="og:url" content="https://codecrane.tech/">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="./icon.png">
+<style>
+  :root {
+    --sky: #bfd9e8;
+    --ink: #192734;
+    --quiet: #46596a;
+    --crane: #f2b01e;
+    --crane-deep: #c98a00;
+    --hoarding: #1f5f9e;
+    --grass: #4f9a4a;
+    --soil: #6b4a32;
+    --measure: 34rem;
+    --page: min(100% - 2.5rem, 68rem);
+  }
+  * { box-sizing: border-box; }
+  html { background: var(--sky); color: var(--ink); -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0;
+    font: 1.0625rem/1.6 "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif;
+  }
+  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  canvas, img.art { image-rendering: pixelated; }
+  a { color: var(--hoarding); text-underline-offset: 0.18em; }
+  :focus-visible { outline: 3px solid var(--hoarding); outline-offset: 3px; }
+
+  .wrap { width: var(--page); margin-inline: auto; }
+
+  /* Hero: the words on the left, the site under construction on the right. */
+  .hero { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: 2rem 3rem; padding-top: 3.5rem; align-items: end; }
+  .name { margin: 0 0 2.75rem; font-size: 1rem; font-weight: 700; letter-spacing: 0.01em; }
+  h1 { margin: 0 0 1.75rem; color: var(--ink); font-size: 2.6rem; line-height: 1.05; }
+  h1 canvas { display: block; width: min(100%, 26rem); height: auto; }
+  .lede { max-width: 27rem; margin: 0 0 2rem; font-size: 1.25rem; line-height: 1.45; }
+  .words { padding-bottom: 3rem; }
+
+  .cmd {
+    display: flex; align-items: center; justify-content: space-between; gap: 1rem;
+    width: 100%; max-width: 22rem; padding: 0.8rem 1rem;
+    border: 0; border-radius: 3px; background: var(--ink); color: #f4f8fb; cursor: pointer;
+    font: 1rem/1.3 ui-monospace, "SF Mono", Menlo, Consolas, monospace; text-align: left;
+  }
+  .cmd::after { content: "Copy"; font: 0.8125rem/1 system-ui, sans-serif; color: #a9c0d1; }
+  .cmd[data-copied]::after { content: "Copied"; color: var(--crane); }
+  .note { max-width: 24rem; margin: 0.75rem 0 0; color: var(--quiet); font-size: 0.9375rem; line-height: 1.45; }
+
+  .site { display: flex; flex-direction: column; min-width: 0; }
+  .stage { height: min(62vh, 34rem); min-height: 20rem; display: flex; align-items: flex-end; justify-content: center; }
+  .stage canvas { display: block; }
+  .ground { height: 14px; background:
+    linear-gradient(var(--grass) 0 6px, var(--soil) 6px 100%); }
+
+  .controls { background: var(--soil); color: #f6ecdf; padding: 1.25rem 0 1.75rem; font: 0.9375rem/1.4 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  .controls .wrap { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: 1rem 3rem; align-items: start; }
+  .tally { margin: 0; font-variant-numeric: tabular-nums; }
+  .tally b { font-size: 1.125rem; }
+  .fits { margin: 0.35rem 0 0; color: #e2cdb8; max-width: 26rem; }
+  .buttons { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+  .buttons button, .buttons select {
+    font: inherit; padding: 0.5rem 0.8rem; border-radius: 3px; cursor: pointer;
+    border: 2px solid #f6ecdf; background: transparent; color: inherit;
+  }
+  .buttons select { max-width: 12rem; }
+  .buttons select option { color: var(--ink); }
+  .buttons .main { background: var(--crane); border-color: var(--crane); color: var(--ink); font-weight: 600; }
+  .buttons .main:hover { background: #ffc53d; border-color: #ffc53d; }
+  .buttons button:not(.main):hover, .buttons select:hover { background: rgb(246 236 223 / 0.14); }
+  .buttons [aria-pressed="true"] { background: #f6ecdf; color: var(--soil); }
+  .controls :focus-visible { outline-color: var(--crane); }
+
+  /* Below ground level the page is just the sky again, so the pictures need no frame. */
+  section { padding: 4.5rem 0 0; }
+  h2 { margin: 0 0 1rem; font-size: 1.9rem; line-height: 1.15; font-weight: 700; letter-spacing: -0.005em; }
+  p { max-width: var(--measure); margin: 0 0 1rem; }
+  .pair { display: grid; grid-template-columns: minmax(0, 6fr) minmax(0, 5fr); gap: 2rem 3rem; align-items: center; }
+  ul.does { max-width: var(--measure); margin: 0; padding: 0; list-style: none; }
+  ul.does li { padding: 0.7rem 0 0.7rem 1.4rem; border-top: 2px solid rgb(25 39 52 / 0.16); position: relative; }
+  ul.does li::before { content: ""; position: absolute; left: 0; top: 1.25rem; width: 8px; height: 8px; background: var(--crane-deep); }
+  figure { margin: 0; }
+  figure img { display: block; max-width: 100%; height: auto; margin-inline: auto; }
+  figcaption { margin-top: 0.75rem; color: var(--quiet); font-size: 0.9375rem; max-width: var(--measure); }
+  .wide img { width: 100%; }
+  pre { margin: 0 0 1rem; max-width: var(--measure); padding: 0.9rem 1rem; border-radius: 3px; background: var(--ink); color: #f4f8fb; overflow-x: auto;
+    font: 0.9375rem/1.55 ui-monospace, "SF Mono", Menlo, Consolas, monospace; }
+
+  footer { margin-top: 5rem; }
+  footer .ground { height: 14px; }
+  footer .base { background: var(--soil); color: #e2cdb8; padding: 1.5rem 0 2.5rem; font: 0.9375rem/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  footer p { margin: 0; max-width: none; }
+
+  @media (max-width: 52rem) {
+    .hero, .controls .wrap, .pair { grid-template-columns: minmax(0, 1fr); }
+    .hero { padding-top: 2rem; }
+    .name { margin-bottom: 1.75rem; }
+    .words { padding-bottom: 0.5rem; }
+    .stage { height: 24rem; }
+    section { padding-top: 3.25rem; }
+    h2 { font-size: 1.6rem; }
+  }
+</style>
+</head>
+<body>
+
+<header class="wrap hero">
+  <div class="words">
+    <p class="name">CodeCrane</p>
+    <h1 data-lines="YOUR CODE,|AS A BUILDING">Your code, as a building</h1>
+    <p class="lede">A small pixel-art building sits in the corner of your screen and grows as you and your coding agent write code.</p>
+    <button class="cmd" type="button" data-copy="npx codecrane">npx codecrane</button>
+    <p class="note">The first release is being prepared. This command starts working the day it reaches npm.</p>
+  </div>
+  <div class="site">
+    <div class="stage"><canvas id="stage" role="img" aria-label="A pixel-art building under construction, with a tower crane adding floors"></canvas></div>
+  </div>
+</header>
+<div class="ground"></div>
+
+<div class="controls">
+  <div class="wrap">
+    <div>
+      <p class="tally" aria-live="off"><b id="lines">0</b> lines in <b id="folders">0</b> folders, <b id="floors">0</b> floors</p>
+      <p class="fits" id="fits"></p>
+    </div>
+    <div class="buttons">
+      <button class="main" id="write" type="button">Write code</button>
+      <button id="delete" type="button">Delete code</button>
+      <button id="break" type="button">Break a test</button>
+      <button id="another" type="button">Another project</button>
+      <label class="sr" for="kind">Kind of building</label>
+      <select id="kind"></select>
+      <button id="auto" type="button" aria-pressed="true">Keep writing</button>
+    </div>
+  </div>
+</div>
+
+<main>
+  <section class="wrap pair">
+    <div>
+      <h2>Software is invisible. This gives it a body.</h2>
+      <p>A civil engineer can point at a bridge. A programmer has nothing to point at. CodeCrane reads your project folder and draws what is there, and the building above is that same drawing code running in your browser.</p>
+      <ul class="does">
+        <li>Write code and a floor goes up, wall by wall, with a tower crane hauling the material.</li>
+        <li>Delete code and floors come down.</li>
+        <li>Every few lines count: scaffolding climbs towards the next floor, and the day's work piles up as pallets by the crane.</li>
+        <li>Break a test and a crack runs down the facade.</li>
+        <li>It reads your files on your own machine. Nothing is sent anywhere.</li>
+      </ul>
+    </div>
+    <figure>
+      <img class="art" src="../docs/codecrane.png" width="280" height="350" alt="The floating window: a mountain lodge with a tower crane beside it" loading="lazy">
+      <figcaption>The window floats above your other windows. Drag it wherever you like.</figcaption>
+    </figure>
+  </section>
+
+  <section class="wrap">
+    <h2>Each project gets the building that fits it</h2>
+    <p>There are twenty-eight kinds: an office tower for a product that keeps growing, a lighthouse for a tool that does one thing, a castle for a game, a library for code other people build on. A project's own fingerprint picks its colors, windows, roof and surroundings, so no two look alike, and yours always comes back the same.</p>
+    <figure class="wide">
+      <img class="art" src="../docs/buildings.png" width="2332" height="3108" alt="One of each of the twenty-eight kinds of building, from an office tower to a giant jukebox" loading="lazy">
+    </figure>
+  </section>
+
+  <section class="wrap">
+    <h2>From a thousand lines to a million</h2>
+    <p>A building can only get so tall, so past a point the site around it grows instead: a yard past 5,000 lines, a compound past 30,000, a small district on the way to a million. Each row is one kind of project at a thousand, ten thousand, a hundred thousand and a million lines.</p>
+    <figure class="wide">
+      <img class="art" src="./art/scale.png" width="1104" height="1818" alt="An office tower, a castle and a lighthouse, each drawn at a thousand, ten thousand, a hundred thousand and a million lines" loading="lazy">
+    </figure>
+  </section>
+
+  <section class="wrap pair">
+    <div>
+      <h2>Show it to someone</h2>
+      <p>One command writes a picture of your building. Another replays your git history as an animation, from the first commit to today. This one is CodeCrane's own repository being built.</p>
+      <pre>npx codecrane snapshot
+npx codecrane timelapse</pre>
+    </div>
+    <figure>
+      <img class="art" src="../docs/timelapse.gif" width="256" height="430" alt="An animation of a building rising floor by floor as commits are replayed" loading="lazy">
+    </figure>
+  </section>
+
+  <section class="wrap">
+    <h2>Start it in a project folder</h2>
+    <p>The building appears in the bottom-right corner of your screen. Drag it to move it, right-click it to change its size or quit. It works on macOS, Windows and Linux, and picks up where it left off the next day.</p>
+    <pre>npx codecrane</pre>
+    <p>To start it in the background and get your terminal back:</p>
+    <pre>npx codecrane --detach
+npx codecrane stop</pre>
+  </section>
+</main>
+
+<footer>
+  <div class="ground"></div>
+  <div class="base"><p class="wrap">CodeCrane is free and open source under the MIT license.</p></div>
+</footer>
+
+<script type="module" src="./main.ts"></script>
+</body>
+</html>

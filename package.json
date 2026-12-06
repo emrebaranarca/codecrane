@@ -37,6 +37,7 @@
     "dev": "vite",
     "typecheck": "tsc --noEmit",
     "build:pages": "vite build",
+    "build:site": "vite build -c vite.site.config.ts",
     "build:lib": "vite build -c vite.cli.config.ts && vite build -c vite.hook.config.ts",
     "build": "tsc --noEmit && npm run build:pages && npm run build:lib",
     "build:window": "sh scripts/build-window-macos.sh",
