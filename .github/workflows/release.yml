@@ -1,7 +1,7 @@
 name: Release
 
 # Builds the floating window on each system, gathers the three into one
-# package, and publishes it to npm. Runs when a version tag is pushed:
+# package, and stages it on npm for the owner's approval. Runs when a version tag is pushed:
 #
 #   npm version 0.1.0 && git push --follow-tags
 #
@@ -57,7 +57,7 @@ jobs:
           if-no-files-found: error
 
   publish:
-    name: Publish to npm
+    name: Stage on npm
     needs: window
     runs-on: ubuntu-latest
     permissions:
@@ -84,6 +84,9 @@ jobs:
       - run: chmod +x bin/darwin/codecrane-window bin/linux-x64/codecrane-window
       - run: ls -lR bin
 
-      - run: npm --version
-      - name: Publish
-        run: npm publish
+      # Staging is a recent npm command; the one Node ships with may predate it.
+      - run: npm install -g npm@^11.21.0 && npm --version
+      # Uploads the version without releasing it. It goes public only after
+      # the owner approves it on npmjs.com under "Staged Packages".
+      - name: Stage for approval
+        run: npm stage publish
