@@ -601,8 +601,8 @@ Sınırlar:
   edilmedi.** O editörlerde bina çizildiği programla doğrulandı, ekran
   görüntüsü alınmadı. Açık temada sayfa koyu bir kart olarak kalır.
 - Varsayılan bölüm yüksekliğinde bina küçük görünür; bölüm büyütülünce büyür.
-- **VS Code Marketplace'te yayında** (`codecrane.codecrane`, 0.1.0). Open VSX'te
-  yok; ayrıntı "Yayın provası" bölümünde.
+- **VS Code Marketplace'te yayında** (`codecrane.codecrane`, 0.1.0). Open VSX'e
+  yüklendi, ad alanı onayı bekliyor; ayrıntı "Yayın provası" bölümünde.
 - Terminal testi, kabuk entegrasyonu olmayan terminallerde (eski Windows
   Komut İstemi, bazı özel kabuk ayarları) çalışmaz.
 - Birden fazla klasörlü çalışma alanında yalnızca ilk klasör çizilir.
@@ -906,7 +906,7 @@ silinir.
 
 ## Yayın provası
 
-**0.1.0, 6 Aralık 2026'da npm'e yayınlandı** (`v0.1.0` etiketi, `release.yml` ilk kez gerçek etiketle koştu; 24 dosya, üç sistemin penceresi içinde). Temiz bir klasörde `npx codecrane` ile yardım, `snapshot`, `--detach` ve `stop` denendi. Aynı gün yayın anahtarsız yönteme geçirildi: npm'de paketin ayarlarında güvenilir yayıncı olarak `emrebaranarca/codecrane`, `release.yml` tanımlı ve yalnızca bekletmeye izinli ("Allow npm publish" kapalı). `release.yml` artık `npm stage publish` çalıştırır (npm 11.21 ya da sonrası gerekir, iş akışı kurar); sürüm npm'e yüklenir ama hesap sahibi npmjs.com'da "Staged Packages" sayfasından iki adımlı doğrulamayla onaylamadan yayına çıkmaz. Bu akış 0.1.1 ile denendi (içerik 0.1.0 ile aynı). Depodaki `NPM_TOKEN` sırrı artık kullanılmıyor; anahtarın kendisi 13 Aralık 2026'da biter. Eklenti 0.1.0, aynı gün VS Code Marketplace'e yayınlandı: yayıncı `codecrane` (ad CodeCrane, sahibinin kişisel Microsoft hesabına bağlı), eklenti kimliği `codecrane.codecrane`. `.vsix` dosyası `npm run package:vscode` ile üretilip marketplace.visualstudio.com/manage sayfasından elle yüklendi; yalıtılmış bir VS Code klasörüne mağazadan kurulabildiği denendi. Open VSX'e henüz yayınlanmadı (orada Eclipse hesabı, yayıncı sözleşmesi ve bir erişim anahtarı gerekiyor). Aşağıdaki notlar yayın öncesi provadan kalmadır.
+**0.1.0, 6 Aralık 2026'da npm'e yayınlandı** (`v0.1.0` etiketi, `release.yml` ilk kez gerçek etiketle koştu; 24 dosya, üç sistemin penceresi içinde). Temiz bir klasörde `npx codecrane` ile yardım, `snapshot`, `--detach` ve `stop` denendi. Aynı gün yayın anahtarsız yönteme geçirildi: npm'de paketin ayarlarında güvenilir yayıncı olarak `emrebaranarca/codecrane`, `release.yml` tanımlı ve yalnızca bekletmeye izinli ("Allow npm publish" kapalı). `release.yml` artık `npm stage publish` çalıştırır (npm 11.21 ya da sonrası gerekir, iş akışı kurar); sürüm npm'e yüklenir ama hesap sahibi npmjs.com'da "Staged Packages" sayfasından iki adımlı doğrulamayla onaylamadan yayına çıkmaz. Bu akış 0.1.1 ile denendi (içerik 0.1.0 ile aynı). Depodaki `NPM_TOKEN` sırrı artık kullanılmıyor; anahtarın kendisi 13 Aralık 2026'da biter. Eklenti 0.1.0, aynı gün VS Code Marketplace'e yayınlandı: yayıncı `codecrane` (ad CodeCrane, sahibinin kişisel Microsoft hesabına bağlı), eklenti kimliği `codecrane.codecrane`. `.vsix` dosyası `npm run package:vscode` ile üretilip marketplace.visualstudio.com/manage sayfasından elle yüklendi; yalıtılmış bir VS Code klasörüne mağazadan kurulabildiği denendi. Open VSX'e de aynı gün yüklendi (open-vsx.org'da web arayüzünden, anahtarsız; Eclipse hesabı GitHub'a bağlandı, yayıncı sözleşmesi imzalandı, `codecrane` ad alanı oluşturuldu), ama ad alanı doğrulanana kadar eklenti pasif: sahiplik talebi https://github.com/EclipseFdn/open-vsx.org/issues/16833 adresinde, onay Eclipse ekibinde. Aşağıdaki notlar yayın öncesi provadan kalmadır.
 
 - **npm paketi:** `npm pack` 20 dosya, yaklaşık 194 KB (yalnızca macOS
   penceresiyle; yayında üç sistemin penceresi birden girer). Temiz bir
