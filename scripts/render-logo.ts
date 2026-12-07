@@ -7,33 +7,8 @@
 
 import { writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
+import { COLORS, MARK } from './mark.ts';
 import { png } from './png.ts';
-
-/** `#` crane and floor, `o` the block on the hook, `w` a lit window, `.` the yellow ground. */
-const MARK = [
-  '................',
-  '................',
-  '...##...........',
-  '..############..',
-  '..############..',
-  '...##......#....',
-  '...##......#....',
-  '...##.....ooo...',
-  '...##.....ooo...',
-  '...##...........',
-  '...##...........',
-  '...###########..',
-  '...##w#w#w#w##..',
-  '...###########..',
-  '................',
-  '................',
-];
-const COLORS: Record<string, [number, number, number]> = {
-  '.': [0xf2, 0xb0, 0x1e],
-  '#': [0x14, 0x20, 0x2b],
-  o: [0xff, 0xff, 0xff],
-  w: [0xf2, 0xb0, 0x1e],
-};
 
 const size = MARK.length;
 const pixels = new Uint8Array(size * size * 4);

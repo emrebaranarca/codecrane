@@ -153,6 +153,7 @@ function start(kind: ArchetypeId, seed: number): void {
   el('fits').textContent = `${KINDS[kind].label}: for ${KINDS[kind].fits}.`;
   drawStages();
   drawTwins();
+  drawSide();
 }
 
 function write(): void {
@@ -380,6 +381,14 @@ function setUpScale(): void {
   new ResizeObserver(() => fit(scaleFrames)).observe(el('scale'));
 }
 
+/** The building as the editor extension shows it, in the sketch of a side bar. */
+let sideFrame: Still[] = [];
+function drawSide(): void {
+  sideFrame = [{ canvas: el<HTMLCanvasElement>('side'), frame: still(site.seed, 2_500) }];
+  fit(sideFrame);
+}
+new ResizeObserver(() => fit(sideFrame)).observe(el('side').parentElement!);
+
 new ResizeObserver(() => fit(stageFrames)).observe(el('stages'));
 new ResizeObserver(() => fit(twinFrames)).observe(el('twins'));
 
@@ -406,6 +415,7 @@ el('kind').onchange = manual(() => {
   push();
   drawStages();
   drawTwins();
+  drawSide();
 });
 const showAuto = (): void => {
   el('auto').setAttribute('aria-pressed', String(auto));
