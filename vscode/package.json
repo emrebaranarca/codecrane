@@ -2,7 +2,7 @@
   "name": "codecrane",
   "displayName": "CodeCrane",
   "description": "Your codebase as a living construction site: a pixel-art building in the sidebar that grows as you and your coding agent write code.",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "publisher": "codecrane",
   "icon": "icon.png",
   "galleryBanner": { "color": "#bfd9e8", "theme": "light" },
