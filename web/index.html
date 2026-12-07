@@ -97,7 +97,8 @@
   #log .then { margin: 0.2rem 0 0; color: #9fb6c7; font-family: var(--body); font-size: 0.875rem; }
   #log .then b { color: var(--crane); font-weight: 600; }
 
-  .stage { height: 100%; min-height: 0; display: flex; align-items: flex-end; justify-content: center; }
+  /* The building stands at the right edge of the page, under the last link of the top bar. */
+  .stage { height: 100%; min-height: 0; display: flex; align-items: flex-end; justify-content: flex-end; }
   .stage canvas { display: block; }
   .ground { height: 14px; background: linear-gradient(var(--grass) 0 6px, var(--soil) 6px 100%); }
 
@@ -201,7 +202,7 @@
     .words { display: contents; }
     h1 { margin: 0; }
     .lede, .after { margin: 0; }
-    .hero > .stage { order: 1; height: 16rem; }
+    .hero > .stage { order: 1; height: 16rem; justify-content: center; }
     .hero .session { order: 2; flex: none; height: 11rem; margin-top: 0; border-radius: 6px; }
     .hero .prompt { order: 3; }
     .hero .after { order: 4; margin-bottom: 2rem; }
