@@ -330,6 +330,56 @@ function drawCatalog(): void {
   }
 }
 
+/** One kind of building at a thousand, ten thousand, a hundred thousand and a million lines. */
+const SCALE = [
+  { lines: 1_000, note: 'A weekend project: one building and its crane.' },
+  { lines: 10_000, note: 'A real product. Every folder has its wing, and a yard has opened around them.' },
+  { lines: 100_000, note: 'A company codebase. The building rises more slowly now, and a compound grows at its feet.' },
+  { lines: 1_000_000, note: 'A small district.' },
+];
+const SCALE_KINDS: ArchetypeId[] = ['tower', 'castle', 'lighthouse', 'factory'];
+let scaleFrames: Still[] = [];
+
+function drawScale(kind: ArchetypeId): void {
+  const host = el('scale');
+  const canvases = [...host.querySelectorAll('canvas')];
+  scaleFrames = SCALE.map((step, i) => ({ canvas: canvases[i], frame: still(7, step.lines, kind) }));
+  fit(scaleFrames);
+  for (const button of el('scale-pick').children) button.setAttribute('aria-pressed', String((button as HTMLElement).dataset.kind === kind));
+}
+
+function setUpScale(): void {
+  const host = el('scale');
+  for (const step of SCALE) {
+    const made = figure(`The building at ${number(step.lines)} lines of code`);
+    const caption = document.createElement('figcaption');
+    caption.textContent = `${number(step.lines)} lines`;
+    const note = document.createElement('small');
+    note.textContent = step.note;
+    caption.append(note);
+    made.figure.append(caption);
+    host.append(made.figure);
+  }
+
+  for (const kind of SCALE_KINDS) {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.dataset.kind = kind;
+    button.textContent = KINDS[kind].label;
+    button.setAttribute('aria-pressed', String(kind === SCALE_KINDS[0]));
+    button.onclick = () => drawScale(kind);
+    el('scale-pick').append(button);
+  }
+  // A million lines takes a moment to draw, so wait until it is about to be seen.
+  const seen = new IntersectionObserver((entries) => {
+    if (!entries.some((entry) => entry.isIntersecting)) return;
+    seen.disconnect();
+    drawScale(SCALE_KINDS[0]);
+  }, { rootMargin: '400px' });
+  seen.observe(el('scale'));
+  new ResizeObserver(() => fit(scaleFrames)).observe(el('scale'));
+}
+
 new ResizeObserver(() => fit(stageFrames)).observe(el('stages'));
 new ResizeObserver(() => fit(twinFrames)).observe(el('twins'));
 
@@ -371,6 +421,7 @@ showAuto();
 el('more-twins').onclick = drawTwins;
 countDesigns();
 drawCatalog();
+setUpScale();
 
 for (const block of document.querySelectorAll<HTMLElement>('[data-copy]')) {
   const label = block.querySelector<HTMLElement>('[data-label]');
