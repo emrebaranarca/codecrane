@@ -316,7 +316,6 @@ npm run test:vscode      # the editor extension, inside a real VS Code
 
 The renderer draws every pixel in code; there are no image assets.
 `docs/new-kind.md` says how to add a kind of building.
-`PLAN.md` records how the project was built and what is still open.
 
 ## License
 

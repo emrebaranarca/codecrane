@@ -7,7 +7,7 @@ of project it is for. This file says how it is made.
 ## The files you change
 
 Only these five. Leave everything else as it is: the shared code, the tests,
-`README.md`, `PLAN.md`, other kinds. If you believe shared code has to change,
+`README.md`, other kinds. If you believe shared code has to change,
 say so in your final message instead of changing it.
 
 1. `src/site/arch/<kind>.ts`: the new building. One exported `Archetype`.
