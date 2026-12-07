@@ -98,33 +98,34 @@
   #log .then b { color: var(--crane); font-weight: 600; }
 
   /* The building stands at the right edge of the page, under the last link of the top bar. */
-  .stage { height: 100%; min-height: 0; display: flex; align-items: flex-end; justify-content: flex-end; }
+  .stage { flex: 1; min-height: 0; display: flex; align-items: flex-end; justify-content: flex-end; }
   .stage canvas { display: block; }
   .ground { height: 14px; background: linear-gradient(var(--grass) 0 6px, var(--soil) 6px 100%); }
 
-  .controls { background: var(--soil); color: var(--sand); padding: 1.25rem 0 1.75rem; }
-  .controls .wrap { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 1.25rem 3rem; align-items: center; }
-  .tally { display: flex; flex-wrap: wrap; gap: 0.5rem 2rem; margin: 0 0 0.9rem; }
-  .tally div { display: flex; align-items: flex-end; gap: 0.6rem; }
+  .say { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem; padding: 0.6rem 0.9rem 0.7rem; border-top: 1px solid #2b3f51; }
+  .say span { margin-right: 0.3rem; color: #9fb6c7; font-family: var(--body); font-size: 0.875rem; }
+  .say button { font: inherit; padding: 0.3rem 0.6rem; border: 1px solid #55708a; border-radius: 3px; background: transparent; color: #eef4f8; cursor: pointer; }
+  .say button:hover { background: rgb(238 244 248 / 0.12); }
+  .say .main { border-color: var(--crane); background: var(--crane); color: var(--ink); font-weight: 600; }
+  .say .main:hover { background: #ffc53d; }
+  .say [aria-pressed="true"] { border-color: var(--added); color: var(--added); }
+  .session :focus-visible { outline-color: var(--crane); }
+
+  /* The site's board: how much code there is, how far the next floor is, and which building this is. */
+  .site { display: flex; flex-direction: column; min-height: 0; }
+  .board { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0.75rem 1.5rem; align-items: end; padding-bottom: 0.5rem; }
+  .tally { display: flex; flex-wrap: wrap; gap: 0.4rem 1.75rem; }
+  .tally div { display: flex; align-items: flex-end; gap: 0.5rem; }
   .tally canvas { display: block; height: 30px; width: auto; }
-  .tally span { font: 500 1.0625rem/1 var(--sign); color: #e2cdb8; padding-bottom: 1px; }
-  .meter { height: 12px; background: rgb(0 0 0 / 0.28); max-width: 26rem; }
+  .tally span { font: 500 1.0625rem/1 var(--sign); color: var(--quiet); padding-bottom: 1px; }
+  .choose { display: flex; gap: 0.4rem; }
+  .choose select, .choose button { font: 500 0.9375rem/1.2 var(--body); padding: 0.4rem 0.6rem; border: 2px solid var(--ink); border-radius: 3px; background: transparent; color: var(--ink); cursor: pointer; }
+  .choose select { max-width: 10.5rem; }
+  .choose select:hover, .choose button:hover { background: rgb(20 32 43 / 0.08); }
+  .meter { grid-column: 1 / -1; height: 12px; background: rgb(20 32 43 / 0.16); }
   .meter i { display: block; height: 100%; width: 0; transition: width 0.5s ease-out;
-    background: repeating-linear-gradient(-45deg, var(--crane) 0 8px, #2a2118 8px 16px); }
-  .next { margin: 0.5rem 0 0; font-size: 0.9375rem; color: #e2cdb8; font-variant-numeric: tabular-nums; }
-  .buttons { display: flex; flex-wrap: wrap; gap: 0.5rem; }
-  .buttons button, .buttons select {
-    font: 500 1rem/1.2 var(--body); padding: 0.55rem 0.85rem; border-radius: 3px; cursor: pointer;
-    border: 2px solid var(--sand); background: transparent; color: inherit;
-  }
-  .buttons select { max-width: 12rem; }
-  .buttons select option { color: var(--ink); }
-  .buttons .main { background: var(--crane); border-color: var(--crane); color: var(--ink); font-weight: 600; }
-  .buttons .main:hover { background: #ffc53d; border-color: #ffc53d; }
-  .buttons button:not(.main):hover, .buttons select:hover { background: rgb(246 236 223 / 0.14); }
-  .buttons [aria-pressed="true"] { background: var(--sand); color: var(--soil); }
-  .controls :focus-visible { outline-color: var(--crane); }
-  .fits { margin: 0.75rem 0 0; font-size: 0.9375rem; color: #e2cdb8; max-width: 34rem; }
+    background: repeating-linear-gradient(-45deg, var(--crane) 0 8px, var(--ink) 8px 16px); }
+  .next { grid-column: 1 / -1; margin: -0.35rem 0 0; max-width: none; font-size: 0.9375rem; color: var(--quiet); font-variant-numeric: tabular-nums; }
 
   /* Sections */
   section { padding-block: 5rem; }
@@ -250,17 +251,19 @@
   footer :focus-visible { outline-color: var(--crane); }
 
   @media (max-width: 56rem) {
-    .hero, .controls .wrap, .pair, .ways, .pairs, .screens { grid-template-columns: minmax(0, 1fr); }
+    .hero, .pair, .ways, .pairs, .screens { grid-template-columns: minmax(0, 1fr); }
     .mock { height: 19rem; }
     .mock.vsc { grid-template-columns: 2.25rem minmax(0, 11rem) minmax(0, 1fr); }
     .hero { height: auto; gap: 1.5rem; padding-top: 0.5rem; }
-    .words { display: contents; }
+    .words, .site { display: contents; }
     h1 { margin: 0; }
     .lede, .after { margin: 0; }
-    .hero > .stage { order: 1; height: 16rem; justify-content: center; }
-    .hero .session { order: 2; flex: none; height: 11rem; margin-top: 0; border-radius: 6px; }
-    .hero .prompt { order: 3; }
-    .hero .after { order: 4; margin-bottom: 2rem; }
+    .hero .board { order: 1; padding-bottom: 0; grid-template-columns: minmax(0, 1fr); }
+    .choose select { flex: 1; max-width: none; }
+    .hero .stage { order: 2; flex: none; height: 16rem; justify-content: center; }
+    .hero .session { order: 3; flex: none; height: 14rem; margin-top: 0; border-radius: 6px; }
+    .hero .prompt { order: 4; }
+    .hero .after { order: 5; margin-bottom: 2rem; }
     section { padding-block: 3.5rem; }
     h2 { font-size: 2.125rem; }
     .stages, .twins, .catalog { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 2rem 1rem; }
@@ -305,40 +308,37 @@
         <span>Set up CodeCrane in this project: https://<wbr>codecrane.tech/<wbr>llms.txt</span><b data-label>Copy</b>
       </button>
       <p class="after">Paste that into Claude Code, Codex or any coding agent and it sets everything up. Or install the <a href="https://marketplace.visualstudio.com/items?itemName=codecrane.codecrane">VS Code extension</a>, or <a href="#get">run it yourself</a>.</p>
-      <div class="session" id="session" aria-hidden="true">
+      <div class="session" id="session">
         <header><b><span class="dot"></span>Your coding agent</b><span id="doing">writing</span></header>
-        <ol id="log"></ol>
+        <ol id="log" aria-hidden="true"></ol>
+        <div class="say">
+          <span>Tell it to</span>
+          <button class="main" id="write" type="button">write code</button>
+          <button id="delete" type="button">delete code</button>
+          <button id="break" type="button">break a test</button>
+          <button id="auto" type="button" aria-pressed="true">keep writing</button>
+        </div>
       </div>
     </div>
-    <div class="stage"><canvas id="stage" role="img" aria-label="A pixel-art building under construction. A tower crane adds a floor each time the agent on the left writes enough code."></canvas></div>
+    <div class="site">
+      <div class="board">
+        <div class="tally">
+          <div><canvas id="lines" role="img"></canvas><span>lines of code</span></div>
+          <div><canvas id="floors" role="img"></canvas><span>floors</span></div>
+        </div>
+        <div class="choose">
+          <label class="sr" for="kind">Kind of building</label>
+          <select id="kind"></select>
+          <button id="another" type="button">Another project</button>
+        </div>
+        <div class="meter" aria-hidden="true"><i id="meter"></i></div>
+        <p class="next" id="next"></p>
+      </div>
+      <div class="stage"><canvas id="stage" role="img" aria-label="A pixel-art building under construction. A tower crane adds a floor each time the agent on the left writes enough code."></canvas></div>
+    </div>
   </div>
   <div class="ground"></div>
 </header>
-
-<div class="controls">
-  <div class="wrap">
-    <div>
-      <div class="tally">
-        <div><canvas id="lines" role="img"></canvas><span>lines of code</span></div>
-        <div><canvas id="floors" role="img"></canvas><span>floors</span></div>
-      </div>
-      <div class="meter" aria-hidden="true"><i id="meter"></i></div>
-      <p class="next" id="next"></p>
-    </div>
-    <div>
-      <div class="buttons">
-        <button class="main" id="write" type="button">Write code</button>
-        <button id="delete" type="button">Delete code</button>
-        <button id="break" type="button">Break a test</button>
-        <button id="another" type="button">Another project</button>
-        <label class="sr" for="kind">Kind of building</label>
-        <select id="kind"></select>
-        <button id="auto" type="button" aria-pressed="true">Keep writing</button>
-      </div>
-      <p class="fits" id="fits"></p>
-    </div>
-  </div>
-</div>
 
 <main>
   <section id="how">

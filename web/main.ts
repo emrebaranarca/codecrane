@@ -47,7 +47,7 @@ function pixelNumber(id: string, value: number): void {
   const canvas = el<HTMLCanvasElement>(id);
   const text = number(value);
   if (canvas.getAttribute('aria-label') === text) return;
-  pixels(canvas, [text], '#f6ecdf');
+  pixels(canvas, [text], '#14202b');
   canvas.setAttribute('aria-label', text);
 }
 
@@ -129,7 +129,7 @@ function push(): void {
   const floors = Math.max(0, ...site.floors().map((floor) => floor.target));
   pixelNumber('lines', total());
   pixelNumber('floors', floors);
-  el('break').textContent = failing ? 'Fix the tests' : 'Break a test';
+  el('break').textContent = failing ? 'fix the tests' : 'break a test';
   const main = largest();
   const next = floorsFor(main.loc) + 1;
   const left = Math.max(1, linesForFloor(next) - main.loc);
@@ -150,7 +150,6 @@ function start(kind: ArchetypeId, seed: number): void {
   push();
   site.settle();
   el<HTMLSelectElement>('kind').value = kind;
-  el('fits').textContent = `${KINDS[kind].label}: for ${KINDS[kind].fits}.`;
   drawStages();
   drawTwins();
   drawSide();
@@ -411,7 +410,6 @@ el('kind').onchange = manual(() => {
   const kind = el<HTMLSelectElement>('kind').value as ArchetypeId;
   site.archetype = kind;
   site.style = {};
-  el('fits').textContent = `${KINDS[kind].label}: for ${KINDS[kind].fits}.`;
   push();
   drawStages();
   drawTwins();
