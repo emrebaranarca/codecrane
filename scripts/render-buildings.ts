@@ -3,12 +3,11 @@
 //   node scripts/render-buildings.ts                      docs/buildings.png: one of every kind
 //   node scripts/render-buildings.ts out.png castle dam   these kinds, each in several states and sizes
 //
-// The first form also draws vscode/icon.png, the editor extension's icon.
 
 import { writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { type ArchetypeName, KIND_NAMES, type Style } from '../src/site/catalog.ts';
-import { icon, sheet } from './png.ts';
+import { sheet } from './png.ts';
 import { loadSite } from './site-node.ts';
 
 interface Shot {
@@ -55,7 +54,6 @@ const SHOWCASE: Record<ArchetypeName, Omit<Shot, 'kind'>> = {
   jukebox: { seed: 5, folders: [2400, 1100, 600, 400], active: true, style: { palette: 'cherry', tubes: 'ice blue', record: 'tomato' } },
 };
 
-const ICON: Shot = { kind: 'tower', seed: 4, folders: [420] };
 
 const MANY = [5200, 2300, 1500, 1000, 700];
 const SOME = [1500, 900, 400];
@@ -97,10 +95,8 @@ const draw = (shot: Shot): ImageData => {
   return site.render();
 };
 const frames = shots.map(draw);
-const badge = draw(ICON);
 await close();
 
 const out = resolve(file ?? 'docs/buildings.png');
 writeFileSync(out, sheet(frames, named.length > 0 ? 4 : 5));
 console.log(`${out}: ${frames.length} buildings`);
-if (file === undefined) writeFileSync(resolve('vscode/icon.png'), icon(badge, 160));

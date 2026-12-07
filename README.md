@@ -304,6 +304,7 @@ npm run dev              # the renderer demo, with fake data (and /gallery.html)
 npm run live             # run from source against this folder
 npm test                 # unit tests
 node scripts/render-buildings.ts   # draw docs/buildings.png
+node scripts/render-logo.ts        # draw the logo (site and extension icon)
 node scripts/render-scale.ts docs/scale.png tower castle lighthouse funfair   # draw docs/scale.png
 node scripts/render-progress.ts docs/progress.png tower castle bridge   # draw docs/progress.png
 npm run build:window     # the macOS window (Swift)
