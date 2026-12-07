@@ -932,11 +932,26 @@ Gerçek yayın için hesap sahibinin yapması gerekenler, sırayla:
 ## Site: codecrane.tech
 
 `web/` tek sayfalık tanıtım sitesidir (`npm run build:site`, çıktı
-`dist-site/`). Üstteki bina resim değildir: pencerenin kullandığı `Site`
-sınıfı tarayıcıda çalışır, uydurma bir proje kendi kendine yazılır,
-ziyaretçi kod yazıp silebilir, test bozabilir, türü değiştirebilir. Başlık,
-görüntü altyazılarındaki 3x5 piksel harflerle çizilir. Sayfa dış kaynak
-yüklemez (yazı tipi, izleme, analiz yok).
+`dist-site/`). 7 Aralık 2026'da baştan tasarlandı (kullanıcı ilk hâlini
+beğenmedi: üstte boş gökyüzü vardı, kodun binaya dönüştüğü anlaşılmıyordu).
+
+- Üst bölüm: solda bir agent oturumu kod yazar, sağda aynı kodun binası
+  yükselir. Bina resim değildir: pencerenin kullandığı `Site` sınıfı
+  tarayıcıda çalışır. Altında satır ve kat sayacı (piksel rakamlar) ile
+  "sıradaki kata kaç satır kaldı" çubuğu durur.
+- "One project, four moments": üstteki projenin 300, 2.500, 9.000 ve 32.000
+  satırdaki hâli, aynı ölçekte, canlı çizilir.
+- Kurulumun birinci yolu agent'a tek satır yapıştırmaktır:
+  `Set up CodeCrane in this project: https://codecrane.tech/llms.txt`.
+  Yönerge hem sayfada ("If you are a coding agent") hem düz metin olarak
+  `/llms.txt` adresinde durur. `web/llms.txt` şablondur; tür listesi
+  derlemede `vite.site.config.ts` içindeki eklentiyle katalogdan eklenir.
+- Eklenti bağlantıları: VS Code Marketplace ve Open VSX. Open VSX onayı
+  gelince sayfadaki, README'deki ve `web/llms.txt`'deki "waiting for
+  approval" notları kaldırılacak.
+- Yazı tipleri Barlow ve Barlow Condensed (`@fontsource`, siteyle birlikte
+  sunulur). Sayfa dış kaynak yüklemez (izleme, analiz yok). Başlık, görüntü
+  altyazılarındaki 3x5 piksel harflerle çizilir.
 
 `.github/workflows/site.yml` master'a her ilgili gönderimde siteyi GitHub
 Pages'e yayınlar. Alan adı `codecrane.tech` (GitHub öğrenci paketiyle

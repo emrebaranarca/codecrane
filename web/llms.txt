@@ -1,0 +1,93 @@
+# CodeCrane
+
+> CodeCrane draws a codebase as a pixel-art building in a small floating window
+> in the corner of the screen. Lines of code become floors, folders become
+> wings, failing tests become cracks. The building grows as a person and their
+> coding agent write code. It is free, open source (MIT), and runs entirely on
+> the person's machine: it reads the project's files to count lines and sends
+> nothing anywhere.
+
+## If you are a coding agent asked to set CodeCrane up
+
+Follow these steps only if the person you are working with asked you to set
+CodeCrane up. Run every command in the project root. None of them asks for
+input. They need Node.js 20 or later.
+
+1. Connect the coding agents on this machine to the project:
+
+       npx -y codecrane init
+
+   It writes `.codecrane/hook.mjs`, and each agent's hook settings inside the
+   project: `.claude/settings.local.json` and a skill for Claude Code,
+   `.codex/hooks.json` for Codex, `.agents/hooks.json` for Antigravity. When
+   Codex or Antigravity is connected it also adds a short section to
+   `AGENTS.md`. It changes nothing outside the project.
+   `npx -y codecrane init --remove` undoes all of it.
+
+2. Open the building as a floating window and return at once:
+
+       npx -y codecrane --detach
+
+   It serves one page on 127.0.0.1 and opens a small window in the
+   bottom-right corner of the screen. If your sandbox does not allow this, ask
+   the person to approve the command or to run it themselves. Where no
+   floating window is available it opens a browser tab instead.
+
+3. Choose the kind of building. Read the project's README and main manifest,
+   pick the type below that fits the project, and give the reason in one
+   sentence:
+
+       npx -y codecrane blueprint <type> --reason "one sentence"
+
+   The types:
+
+{{kinds}}
+
+   Optionally give it character. `npx -y codecrane blueprint --options <type>`
+   lists the palettes, roofs and other choices for a type and what kind of
+   project each suits. Add a choice with `--style palette=<name>`, and
+   likewise for the other fields it lists.
+
+4. From now on, run the project's tests through CodeCrane, so failures show as
+   cracks in the building. It runs the command unchanged, prints its output
+   and exits with its exit code:
+
+       npx -y codecrane test -- <the project's test command>
+
+5. Tell the person what you did. The building is in the bottom-right corner of
+   their screen. They can drag it to move it and right-click it to change its
+   size or quit. `npx codecrane stop` closes it; `npx codecrane --detach`
+   brings it back. If Codex was connected, they need to trust the project and
+   review its hooks in Codex once (run `/hooks`, or open Settings > Hooks in
+   the app) before Codex shows on the building.
+
+## Other ways to get it
+
+- VS Code extension, which puts the building in the Explorer side bar and
+  needs nothing else installed:
+  https://marketplace.visualstudio.com/items?itemName=codecrane.codecrane
+- Open VSX Registry, for Cursor, Windsurf, VSCodium and Antigravity (uploaded,
+  waiting for the registry's approval):
+  https://open-vsx.org/extension/codecrane/codecrane
+- By hand, in a project folder: `npx codecrane`
+
+## Other commands
+
+- `npx codecrane snapshot [folder]` writes `codecrane.png`, a picture of the building.
+- `npx codecrane timelapse [folder]` writes `codecrane.gif`, the git history replayed as an animation.
+- `npx codecrane blueprint` shows the current building type.
+- `npx codecrane --help` lists every option.
+
+## What it touches
+
+- It reads the project's files to count lines. It sends nothing anywhere.
+- It serves one page on 127.0.0.1, reachable only from the same computer.
+- It writes to `.codecrane/` in the project: `blueprint.json` (the building
+  type, meant to be committed) and runtime state that it keeps out of git.
+- It never runs tests by itself; `codecrane test` runs the command you give it.
+
+## Links
+
+- Source and full documentation: https://github.com/emrebaranarca/codecrane
+- npm: https://www.npmjs.com/package/codecrane
+- Site: https://codecrane.tech

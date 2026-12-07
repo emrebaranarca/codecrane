@@ -4,20 +4,49 @@
     {
       "name": "codecrane-site",
       "runtimeExecutable": "npx",
-      "runtimeArgs": ["vite", "preview", "-c", "vite.site.config.ts", "--port", "5183", "--strictPort"],
+      "runtimeArgs": [
+        "vite",
+        "preview",
+        "-c",
+        "vite.site.config.ts",
+        "--port",
+        "5183",
+        "--strictPort"
+      ],
       "port": 5183
     },
     {
       "name": "codecrane-demo",
       "runtimeExecutable": "npm",
-      "runtimeArgs": ["run", "dev"],
+      "runtimeArgs": [
+        "run",
+        "dev"
+      ],
       "port": 5173
     },
     {
       "name": "codecrane-live",
       "runtimeExecutable": "node",
-      "runtimeArgs": ["src/core/cli.ts", "--no-open", "--port", "4747"],
+      "runtimeArgs": [
+        "src/core/cli.ts",
+        "--no-open",
+        "--port",
+        "4747"
+      ],
       "port": 4747
+    },
+    {
+      "name": "codecrane-site-dev",
+      "runtimeExecutable": "npx",
+      "runtimeArgs": [
+        "vite",
+        "-c",
+        "vite.site.config.ts",
+        "--port",
+        "5184",
+        "--strictPort"
+      ],
+      "port": 5184
     }
   ]
 }

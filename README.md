@@ -27,7 +27,16 @@ It stays with you for as long as the session runs, and picks up where it left of
 
 ## Start
 
-In a project folder:
+The easy way is to ask your coding agent. Paste this into Claude Code, Codex
+or any agent that can run commands, in the project you want to see:
+
+```
+Set up CodeCrane in this project: https://codecrane.tech/llms.txt
+```
+
+It connects itself, opens the building and picks the kind that suits the
+project. Or install the editor extension (see [In your editor](#in-your-editor)).
+Or run it yourself, in a project folder:
 
 ```
 npx codecrane
@@ -207,15 +216,11 @@ Antigravity IDE). It puts the building in a section of the Explorer side bar
 and needs nothing installed beside it. Tests you or an agent run in the
 integrated terminal become cracks.
 
-It is not on the extension marketplaces yet. To try it from this repository:
+- VS Code: [Visual Studio Marketplace](https://marketplace.visualstudio.com/items?itemName=codecrane.codecrane)
+- Cursor, Windsurf, VSCodium, Antigravity: [Open VSX Registry](https://open-vsx.org/extension/codecrane/codecrane)
+  (uploaded, waiting for the registry's approval)
 
-```
-npm install
-npm run build:vscode
-code --extensionDevelopmentPath=vscode .
-```
-
-The floating window works beside any editor in the meantime: it sits on top of it.
+The floating window works beside any editor too: it sits on top of it.
 
 ## What becomes what
 

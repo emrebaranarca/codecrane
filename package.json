@@ -52,6 +52,8 @@
     "test:vscode": "npm run build:vscode && node vscode/test/run.ts"
   },
   "devDependencies": {
+    "@fontsource/barlow": "^5.3.1",
+    "@fontsource/barlow-condensed": "^5.3.1",
     "@types/node": "^26.6.11",
     "@types/vscode": "1.93",
     "@vscode/test-electron": "^3.1.0",
