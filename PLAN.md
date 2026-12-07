@@ -601,7 +601,7 @@ Sınırlar:
   edilmedi.** O editörlerde bina çizildiği programla doğrulandı, ekran
   görüntüsü alınmadı. Açık temada sayfa koyu bir kart olarak kalır.
 - Varsayılan bölüm yüksekliğinde bina küçük görünür; bölüm büyütülünce büyür.
-- **VS Code Marketplace'te yayında** (`codecrane.codecrane`, 0.1.0). Open VSX'e
+- **VS Code Marketplace'te yayında** (`codecrane.codecrane`, 0.1.1; 7 Aralık 2026'da yeni logoyla güncellendi, davranış 0.1.0 ile aynı. Open VSX'teki yükleme hâlâ 0.1.0; onay gelince 0.1.1 yüklenecek). Open VSX'e
   yüklendi, ad alanı onayı bekliyor; ayrıntı "Yayın provası" bölümünde.
 - Terminal testi, kabuk entegrasyonu olmayan terminallerde (eski Windows
   Komut İstemi, bazı özel kabuk ayarları) çalışmaz.
