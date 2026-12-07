@@ -57,7 +57,7 @@ Options for blueprint:
   folder        The project. Defaults to the current folder.
 
 Options for showing a project:
-  --detach      Start in the background and return. Stop it later with \`codecrane stop\`.
+  --detach      Start in the background and return. Stop it later with \`npx codecrane stop\`.
   --browser     Use a browser tab instead of the floating window.
   --no-open     Show nothing; just serve the page.
   --port N      Port for the local page. Defaults to ${DEFAULT_PORT}; the next free one is used if taken.
@@ -160,7 +160,7 @@ async function detach(args: WatchArgs): Promise<void> {
       process.stdout.write(
         `CodeCrane is running in the background for ${args.root}\n` +
           `  ${run.url}\n` +
-          'Stop it with: codecrane stop\n',
+          'Stop it with: npx codecrane stop\n',
       );
       return;
     }
@@ -179,7 +179,7 @@ async function watch(argv: string[]): Promise<void> {
   const running = await readRun(args.root);
   if (running !== null) {
     process.stdout.write(
-      `CodeCrane is already running for ${args.root}\n  ${running.url}\nStop it with: codecrane stop\n`,
+      `CodeCrane is already running for ${args.root}\n  ${running.url}\nStop it with: npx codecrane stop\n`,
     );
     return;
   }
@@ -221,7 +221,7 @@ async function watch(argv: string[]): Promise<void> {
   process.on('SIGINT', stop);
   process.on('SIGTERM', stop);
   process.on('SIGHUP', stop);
-  const how = args.child ? 'Stop it with: codecrane stop' : 'Press Ctrl+C to stop.';
+  const how = args.child ? 'Stop it with: npx codecrane stop' : 'Press Ctrl+C to stop.';
 
   const program = args.show === 'window' ? windowProgram() : null;
   if (program !== null) {

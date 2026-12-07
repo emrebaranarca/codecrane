@@ -28,8 +28,10 @@ input. They need Node.js 20 or later.
 
        npx -y codecrane --detach
 
-   It serves one page on 127.0.0.1 and opens a small window in the
-   bottom-right corner of the screen. If your sandbox does not allow this, ask
+   It serves one page on 127.0.0.1 (port 4747 unless that is taken) and opens
+   a small window in the bottom-right corner of the screen. You cannot see the
+   window yourself: when the command prints "CodeCrane is running in the
+   background" and a URL, it worked. If your sandbox does not allow this, ask
    the person to approve the command or to run it themselves. Where no
    floating window is available it opens a browser tab instead.
 
@@ -45,14 +47,23 @@ input. They need Node.js 20 or later.
 
    Optionally give it character. `npx -y codecrane blueprint --options <type>`
    lists the palettes, roofs and other choices for a type and what kind of
-   project each suits. Add a choice with `--style palette=<name>`, and
-   likewise for the other fields it lists.
+   project each suits. Add choices in the same command as the type, quoting
+   names that contain a space:
 
-4. From now on, run the project's tests through CodeCrane, so failures show as
-   cracks in the building. It runs the command unchanged, prints its output
-   and exits with its exit code:
+       npx -y codecrane blueprint <type> --reason "one sentence" --style "palette=<name>" --style "roof=<name>"
+
+   A style is always given together with the type; to change it later, run
+   the whole command again. In Claude Code, `init` also suggests running
+   `/codecrane-blueprint`. That skill does this same step, so there is no need
+   to run both.
+
+4. From now on, whenever you run the project's tests, run them through
+   CodeCrane, so failures show as cracks in the building. It runs the command
+   unchanged, prints its output and exits with its exit code:
 
        npx -y codecrane test -- <the project's test command>
+
+   There is no need to run the tests now just to set CodeCrane up.
 
 5. Tell the person what you did. The building is in the bottom-right corner of
    their screen. They can drag it to move it and right-click it to change its
@@ -60,6 +71,13 @@ input. They need Node.js 20 or later.
    brings it back. If Codex was connected, they need to trust the project and
    review its hooks in Codex once (run `/hooks`, or open Settings > Hooks in
    the app) before Codex shows on the building.
+
+   Do not commit anything unless they ask. If they do: `.codecrane/blueprint.json`
+   and `.codecrane/.gitignore` are meant to be committed, so everyone who
+   clones the project gets the same building. The hook settings
+   (`.claude/settings.local.json`, `.codex/hooks.json`, `.agents/hooks.json`)
+   hold paths from this machine and are best left out; each person runs
+   `npx codecrane init` for themselves.
 
 ## Other ways to get it
 

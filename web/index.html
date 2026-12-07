@@ -430,7 +430,7 @@
         <li>
           <p>Open the building as a floating window and return at once.</p>
           <pre><code>npx -y codecrane --detach</code></pre>
-          <p>It serves one page on <code>127.0.0.1</code> and opens a small window. If your sandbox does not allow that, ask the person to approve the command or to run it themselves.</p>
+          <p>It serves one page on <code>127.0.0.1</code> and opens a small window. You cannot see the window yourself: when the command prints that CodeCrane is running in the background, it worked. If your sandbox does not allow it, ask the person to approve the command or to run it themselves.</p>
         </li>
         <li>
           <p>Choose the kind of building. Read the project's README and main manifest, pick the type that fits, and say why in one sentence.</p>
@@ -439,14 +439,14 @@
             <summary>The twenty-eight types and what each is for</summary>
             <ul><!--kinds--></ul>
           </details>
-          <p><code>npx -y codecrane blueprint --options &lt;type&gt;</code> lists palettes and roofs for a type; add one with <code>--style palette=&lt;name&gt;</code>.</p>
+          <p><code>npx -y codecrane blueprint --options &lt;type&gt;</code> lists palettes and roofs for a type. Add them in the same command as the type, quoting names that contain a space: <code>--style "palette=&lt;name&gt;"</code>. In Claude Code, <code>init</code> also suggests <code>/codecrane-blueprint</code>; it does this same step, so there is no need to run both.</p>
         </li>
         <li>
-          <p>From now on, run the project's tests through CodeCrane so failures show as cracks. It runs the command unchanged and exits with its exit code.</p>
+          <p>From now on, whenever you run the project's tests, run them through CodeCrane so failures show as cracks. It runs the command unchanged and exits with its exit code. There is no need to run them now just to set this up.</p>
           <pre><code>npx -y codecrane test -- &lt;the project's test command&gt;</code></pre>
         </li>
         <li>
-          <p>Tell the person what you did: the building is in the bottom-right corner of their screen, they can drag it, right-click it to resize or quit, and <code>npx codecrane stop</code> closes it. If Codex was connected, they need to trust the project and review its hooks in Codex once before Codex shows on the building.</p>
+          <p>Tell the person what you did: the building is in the bottom-right corner of their screen, they can drag it, right-click it to resize or quit, and <code>npx codecrane stop</code> closes it. If Codex was connected, they need to trust the project and review its hooks in Codex once before Codex shows on the building. Do not commit anything unless they ask; if they do, <code>.codecrane/blueprint.json</code> is the file meant to be shared, and the hook settings hold paths from this machine.</p>
         </li>
       </ol>
       <p class="raw">The same instructions as plain text: <a href="https://codecrane.tech/llms.txt">codecrane.tech/llms.txt</a>. Every command and option: <a href="https://github.com/emrebaranarca/codecrane#readme">the README</a>.</p>
