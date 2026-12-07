@@ -3,7 +3,7 @@
 
 import { glyphs } from '../src/core/export/font';
 import type { ArchetypeId } from '../src/site/archetype';
-import { KINDS, KIND_NAMES } from '../src/site/catalog';
+import { CATALOG, KINDS, KIND_NAMES } from '../src/site/catalog';
 import { floorProgress, floorsFor, linesForFloor, type ModuleMetrics } from '../src/site/model';
 import { Site } from '../src/site/site';
 import { blit, startLoop } from '../src/ui/loop';
@@ -152,6 +152,7 @@ function start(kind: ArchetypeId, seed: number): void {
   el<HTMLSelectElement>('kind').value = kind;
   el('fits').textContent = `${KINDS[kind].label}: for ${KINDS[kind].fits}.`;
   drawStages();
+  drawTwins();
 }
 
 function write(): void {
@@ -206,56 +207,50 @@ const STAGES = [
   { lines: 9_000, note: 'People use it. A yard appears.' },
   { lines: 32_000, note: 'A compound of its own.' },
 ];
-let stageFrames: { canvas: HTMLCanvasElement; frame: ImageData }[] = [];
+interface Still { canvas: HTMLCanvasElement; frame: ImageData }
+let stageFrames: Still[] = [];
+let twinFrames: Still[] = [];
 
-function drawStages(): void {
-  const host = el('stages');
-  if (host.children.length === 0) {
-    for (const stage of STAGES) {
-      const figure = document.createElement('figure');
-      const box = document.createElement('div');
-      box.className = 'box';
-      const canvas = document.createElement('canvas');
-      canvas.setAttribute('role', 'img');
-      canvas.setAttribute('aria-label', `The building at ${number(stage.lines)} lines of code`);
-      box.append(canvas);
-      const caption = document.createElement('figcaption');
-      caption.textContent = `${number(stage.lines)} lines`;
-      const note = document.createElement('small');
-      note.textContent = stage.note;
-      caption.append(note);
-      figure.append(box, caption);
-      host.append(figure);
-    }
-  }
-  const canvases = [...host.querySelectorAll('canvas')];
-  stageFrames = STAGES.map((stage, i) => {
-    const still = new Site();
-    still.archetype = site.archetype;
-    still.seed = site.seed;
-    const share = stage.lines < 1000 ? [['src', 0.8], ['tests', 0.2]] as const
-      : [['src', 0.55], ['tests', 0.15], ['api', 0.18], ['ui', 0.12]] as const;
-    still.setMetrics({
-      modules: share.map(([name, part]) => ({ name, loc: Math.round(stage.lines * part), files: Math.max(1, Math.round(stage.lines * part / 110)) })),
-      failingTests: 0,
-    });
-    still.settle();
-    const frame = still.render();
-    // Keep a copy: the renderer reuses its buffer.
-    return { canvas: canvases[i], frame: new ImageData(new Uint8ClampedArray(frame.data), frame.width, frame.height) };
+/** A finished building of the hero's kind for a made-up project of this many lines. */
+function still(seed: number, lines: number): ImageData {
+  const site0 = new Site();
+  site0.archetype = site.archetype;
+  site0.seed = seed;
+  const share = lines < 1000 ? [['src', 0.8], ['tests', 0.2]] as const
+    : [['src', 0.55], ['tests', 0.15], ['api', 0.18], ['ui', 0.12]] as const;
+  site0.setMetrics({
+    modules: share.map(([name, part]) => ({ name, loc: Math.round(lines * part), files: Math.max(1, Math.round(lines * part / 110)) })),
+    failingTests: 0,
   });
-  fitStages();
+  site0.settle();
+  const frame = site0.render();
+  // Keep a copy: the renderer reuses its buffer.
+  return new ImageData(new Uint8ClampedArray(frame.data), frame.width, frame.height);
 }
 
-function fitStages(): void {
-  if (stageFrames.length === 0) return;
+/** A figure with an empty canvas standing on the bottom of its box. */
+function figure(label: string): { figure: HTMLElement; canvas: HTMLCanvasElement } {
+  const figure = document.createElement('figure');
+  const box = document.createElement('div');
+  box.className = 'box';
+  const canvas = document.createElement('canvas');
+  canvas.setAttribute('role', 'img');
+  canvas.setAttribute('aria-label', label);
+  box.append(canvas);
+  figure.append(box);
+  return { figure, canvas };
+}
+
+/** Show a row of stills at one shared scale, so their sizes can be compared. */
+function fit(stills: Still[]): void {
+  if (stills.length === 0) return;
   const dpr = window.devicePixelRatio || 1;
-  const fit = Math.min(...stageFrames.map(({ canvas, frame }) => {
+  const room = Math.min(...stills.map(({ canvas, frame }) => {
     const box = canvas.parentElement!;
     return Math.min(box.clientWidth / frame.width, box.clientHeight / frame.height);
   }));
-  const scale = fit * dpr >= 1 ? Math.floor(fit * dpr) / dpr : fit;
-  for (const { canvas, frame } of stageFrames) {
+  const scale = room * dpr >= 1 ? Math.floor(room * dpr) / dpr : room;
+  for (const { canvas, frame } of stills) {
     canvas.width = frame.width;
     canvas.height = frame.height;
     canvas.getContext('2d')?.putImageData(frame, 0, 0);
@@ -263,7 +258,49 @@ function fitStages(): void {
     canvas.style.height = `${frame.height * scale}px`;
   }
 }
-new ResizeObserver(fitStages).observe(el('stages'));
+
+function drawStages(): void {
+  const host = el('stages');
+  if (host.children.length === 0) {
+    for (const stage of STAGES) {
+      const made = figure(`The building at ${number(stage.lines)} lines of code`);
+      const caption = document.createElement('figcaption');
+      caption.textContent = `${number(stage.lines)} lines`;
+      const note = document.createElement('small');
+      note.textContent = stage.note;
+      caption.append(note);
+      made.figure.append(caption);
+      host.append(made.figure);
+    }
+  }
+  const canvases = [...host.querySelectorAll('canvas')];
+  stageFrames = STAGES.map((stage, i) => ({ canvas: canvases[i], frame: still(site.seed, stage.lines) }));
+  fit(stageFrames);
+}
+
+/** Eight projects of the hero's kind with the same code in them. Only their fingerprints differ. */
+const TWINS = 8;
+function drawTwins(): void {
+  const host = el('twins');
+  if (host.children.length === 0) {
+    for (let i = 0; i < TWINS; i++) host.append(figure('A building for another project of the same size').figure);
+  }
+  const canvases = [...host.querySelectorAll('canvas')];
+  twinFrames = canvases.map((canvas) => ({ canvas, frame: still(rand(1, 2 ** 31), 2_500) }));
+  fit(twinFrames);
+  el('twins-kind').textContent = KINDS[site.archetype].label.toLowerCase();
+}
+
+/** How many buildings there are to get, counted from the catalog itself. */
+function countDesigns(): void {
+  const designs = (kind: keyof typeof CATALOG): number =>
+    Object.values(CATALOG[kind] as Record<string, { options: readonly unknown[] }>).reduce((n, field) => n * field.options.length, 1);
+  el('count-kinds').textContent = String(KIND_NAMES.length);
+  el('count-designs').textContent = number(KIND_NAMES.reduce((sum, kind) => sum + designs(kind), 0));
+}
+
+new ResizeObserver(() => fit(stageFrames)).observe(el('stages'));
+new ResizeObserver(() => fit(twinFrames)).observe(el('twins'));
 
 for (const name of KIND_NAMES) {
   const option = document.createElement('option');
@@ -287,6 +324,7 @@ el('kind').onchange = manual(() => {
   el('fits').textContent = `${KINDS[kind].label}: for ${KINDS[kind].fits}.`;
   push();
   drawStages();
+  drawTwins();
 });
 const showAuto = (): void => {
   el('auto').setAttribute('aria-pressed', String(auto));
@@ -297,6 +335,8 @@ el('auto').onclick = () => {
   auto = !auto;
   nextAuto = 0;
   showAuto();
+el('more-twins').onclick = drawTwins;
+countDesigns();
 };
 showAuto();
 

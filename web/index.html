@@ -137,6 +137,19 @@
   .stages figcaption { width: 100%; margin-top: 0.75rem; padding-top: 0.6rem; border-top: 2px solid var(--ink); font: 600 1.375rem/1.1 var(--sign); }
   .stages figcaption small { display: block; margin-top: 0.2rem; font: 400 0.9375rem/1.35 var(--body); color: var(--quiet); }
 
+  .counts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.5rem 3rem; margin: 2.5rem 0 3.5rem; }
+  .counts div { border-top: 6px solid var(--crane); padding-top: 0.9rem; }
+  .counts dt { font: 600 4rem/0.95 var(--sign); letter-spacing: -0.01em; font-variant-numeric: tabular-nums; }
+  .counts dd { margin: 0.5rem 0 0; max-width: 18rem; color: var(--quiet); }
+  .twins-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.75rem 2rem; margin-bottom: 0.5rem; }
+  .twins-head h3 { margin: 0; font-size: 1.875rem; }
+  .twins-head button { font: 600 1rem/1.2 var(--body); padding: 0.55rem 0.9rem; border: 2px solid var(--ink); border-radius: 3px; background: transparent; color: var(--ink); cursor: pointer; }
+  .twins-head button:hover { background: var(--ink); color: #fff; }
+  .twins { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1.5rem 1rem; margin: 1.5rem 0 4rem; }
+  .twins figure { margin: 0; }
+  .twins .box { height: 12rem; display: flex; align-items: flex-end; justify-content: center; }
+  h3.all { font-size: 1.875rem; }
+
   /* The drawing: what in the code becomes what in the building. */
   .plan { background-color: var(--plan); color: #f3f8fd;
     background-image: linear-gradient(rgb(207 226 245 / 0.09) 1px, transparent 1px), linear-gradient(90deg, rgb(207 226 245 / 0.09) 1px, transparent 1px);
@@ -208,7 +221,10 @@
     .hero .after { order: 4; margin-bottom: 2rem; }
     section { padding-block: 3.5rem; }
     h2 { font-size: 2.125rem; }
-    .stages { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 2rem 1rem; }
+    .stages, .twins { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 2rem 1rem; }
+    .counts { grid-template-columns: minmax(0, 1fr); margin-bottom: 2.5rem; }
+    .counts dt { font-size: 3rem; }
+    .twins .box { height: 10rem; }
     .stages .box { height: 13rem; }
     .top nav a:not(.keep) { display: none; }
   }
@@ -306,8 +322,20 @@
 
   <section id="kinds" class="light">
     <div class="wrap">
-      <h2>Each project gets the building that fits it</h2>
-      <p class="lead">There are twenty-eight kinds: an office tower for a product that keeps growing, a lighthouse for a tool that does one thing, a castle for a game, a library for code other people build on. Your project's own fingerprint picks the colors, windows, roof and surroundings, so no two look alike and yours always comes back the same.</p>
+      <h2>No two projects get the same building</h2>
+      <p class="lead">What the project is decides the kind: an office tower for a product that keeps growing, a lighthouse for a tool that does one thing, a castle for a game. Then the project's own fingerprint, taken from its first commit, picks the walls, windows, roof and surroundings. Yours always comes back the same, on every machine.</p>
+      <dl class="counts">
+        <div><dt id="count-kinds">28</dt><dd>kinds of building, from a mountain lodge to a launch pad</dd></div>
+        <div><dt id="count-designs">5,878</dt><dd>designs your agent can choose by name: a palette, a roof, a window style</dd></div>
+        <div><dt>14 million</dt><dd>combinations for the office tower alone, once the fingerprint has chosen its lights, trim, roof details and yard</dd></div>
+      </dl>
+      <div class="twins-head">
+        <h3>The same code, in eight different projects</h3>
+        <button id="more-twins" type="button">Show eight more</button>
+      </div>
+      <p>Each <span id="twins-kind">building</span> below holds exactly 2,500 lines in the same four folders. Only the fingerprint differs.</p>
+      <div class="twins" id="twins"></div>
+      <h3 class="all">One of every kind</h3>
       <figure class="wide">
         <img class="art" src="../docs/buildings.png" width="2332" height="3108" alt="One of each of the twenty-eight kinds of building, from an office tower to a giant jukebox" loading="lazy">
       </figure>
