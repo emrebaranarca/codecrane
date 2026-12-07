@@ -137,6 +137,17 @@
   .stages figcaption { width: 100%; margin-top: 0.75rem; padding-top: 0.6rem; border-top: 2px solid var(--ink); font: 600 1.375rem/1.1 var(--sign); }
   .stages figcaption small { display: block; margin-top: 0.2rem; font: 400 0.9375rem/1.35 var(--body); color: var(--quiet); }
 
+  .matches { margin: 2rem 0 3.5rem; padding: 0; list-style: none; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0 3rem; }
+  .matches li { padding: 0.8rem 0; border-top: 2px solid var(--ink); }
+  .matches span { display: block; color: var(--quiet); font-size: 0.9688rem; }
+  .matches b { font: 600 1.375rem/1.2 var(--sign); }
+  .catalog { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 2.5rem 1.5rem; margin-top: 1.5rem; }
+  .catalog figure { margin: 0; }
+  .catalog .box { height: 11rem; display: flex; align-items: flex-end; justify-content: center; }
+  .catalog figcaption { margin-top: 0.75rem; padding-top: 0.6rem; border-top: 2px solid var(--ink); color: var(--quiet); font-size: 0.9063rem; line-height: 1.4; }
+  .catalog figcaption b { display: block; margin-bottom: 0.2rem; color: var(--ink); font: 600 1.375rem/1.1 var(--sign); }
+  .catalog figcaption span { display: block; }
+  .catalog figcaption code { display: inline-block; margin-top: 0.4rem; padding: 0.05rem 0.4rem; background: rgb(20 32 43 / 0.08); color: var(--ink); }
   .counts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.5rem 3rem; margin: 2.5rem 0 3.5rem; }
   .counts div { border-top: 6px solid var(--crane); padding-top: 0.9rem; }
   .counts dt { font: 600 4rem/0.95 var(--sign); letter-spacing: -0.01em; font-variant-numeric: tabular-nums; }
@@ -221,7 +232,9 @@
     .hero .after { order: 4; margin-bottom: 2rem; }
     section { padding-block: 3.5rem; }
     h2 { font-size: 2.125rem; }
-    .stages, .twins { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 2rem 1rem; }
+    .stages, .twins, .catalog { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 2rem 1rem; }
+    .matches { grid-template-columns: minmax(0, 1fr); margin-bottom: 2.5rem; }
+    .catalog .box { height: 9rem; }
     .counts { grid-template-columns: minmax(0, 1fr); margin-bottom: 2.5rem; }
     .counts dt { font-size: 3rem; }
     .twins .box { height: 10rem; }
@@ -322,6 +335,23 @@
 
   <section id="kinds" class="light">
     <div class="wrap">
+      <h2>The building says what the project is</h2>
+      <p class="lead">A shop does not look like a database. When your coding agent sets CodeCrane up, it reads your README and your manifest, picks the kind of building that matches what the project does, and gives it a palette that suits it. You can overrule it at any time.</p>
+      <ul class="matches">
+        <li><span>A banking app</span><b>Office tower, in the midnight palette</b></li>
+        <li><span>An online shop</span><b>Market hall</b></li>
+        <li><span>A chatbot or an AI agent</span><b>Giant robot</b></li>
+        <li><span>A command-line tool</span><b>Lighthouse</b></li>
+        <li><span>A message queue or a cache</span><b>Dam</b></li>
+        <li><span>A Kubernetes operator</span><b>Container port</b></li>
+      </ul>
+      <h3 class="all">All twenty-eight, and what each is for</h3>
+      <div class="catalog" id="catalog"></div>
+    </div>
+  </section>
+
+  <section>
+    <div class="wrap">
       <h2>No two projects get the same building</h2>
       <p class="lead">What the project is decides the kind: an office tower for a product that keeps growing, a lighthouse for a tool that does one thing, a castle for a game. Then the project's own fingerprint, taken from its first commit, picks the walls, windows, roof and surroundings. Yours always comes back the same, on every machine.</p>
       <dl class="counts">
@@ -335,14 +365,10 @@
       </div>
       <p>Each <span id="twins-kind">building</span> below holds exactly 2,500 lines in the same four folders. Only the fingerprint differs.</p>
       <div class="twins" id="twins"></div>
-      <h3 class="all">One of every kind</h3>
-      <figure class="wide">
-        <img class="art" src="../docs/buildings.png" width="2332" height="3108" alt="One of each of the twenty-eight kinds of building, from an office tower to a giant jukebox" loading="lazy">
-      </figure>
     </div>
   </section>
 
-  <section>
+  <section class="light">
     <div class="wrap">
       <h2>From a thousand lines to a million</h2>
       <p class="lead">A building can only get so tall, so past a point the site around it grows instead: a yard past 5,000 lines, a compound past 30,000, a small district on the way to a million.</p>
@@ -352,7 +378,7 @@
     </div>
   </section>
 
-  <section id="get" class="light">
+  <section id="get">
     <div class="wrap">
       <h2>Put it on your project</h2>
       <p class="lead">Three ways, and you only need one. It is free, open source, and runs entirely on your machine: it reads your files to count lines and sends nothing anywhere.</p>

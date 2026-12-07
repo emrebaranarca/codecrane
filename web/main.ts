@@ -212,9 +212,9 @@ let stageFrames: Still[] = [];
 let twinFrames: Still[] = [];
 
 /** A finished building of the hero's kind for a made-up project of this many lines. */
-function still(seed: number, lines: number): ImageData {
+function still(seed: number, lines: number, kind: ArchetypeId = site.archetype): ImageData {
   const site0 = new Site();
-  site0.archetype = site.archetype;
+  site0.archetype = kind;
   site0.seed = seed;
   const share = lines < 1000 ? [['src', 0.8], ['tests', 0.2]] as const
     : [['src', 0.55], ['tests', 0.15], ['api', 0.18], ['ui', 0.12]] as const;
@@ -299,6 +299,37 @@ function countDesigns(): void {
   el('count-designs').textContent = number(KIND_NAMES.reduce((sum, kind) => sum + designs(kind), 0));
 }
 
+/** Every kind of building with what it is for, each drawn when it scrolls into view. */
+function drawCatalog(): void {
+  const host = el('catalog');
+  const seen = new IntersectionObserver((entries) => {
+    for (const entry of entries) {
+      if (!entry.isIntersecting) continue;
+      seen.unobserve(entry.target);
+      const canvas = entry.target.querySelector('canvas')!;
+      const kind = (entry.target as HTMLElement).dataset.kind as ArchetypeId;
+      const one = [{ canvas, frame: still(rand(1, 2 ** 31), 2_500, kind) }];
+      fit(one);
+      new ResizeObserver(() => fit(one)).observe(canvas.parentElement!);
+    }
+  }, { rootMargin: '300px' });
+  for (const name of KIND_NAMES) {
+    const made = figure(`${KINDS[name].label}, drawn for a project of 2,500 lines`);
+    made.figure.dataset.kind = name;
+    const caption = document.createElement('figcaption');
+    const title = document.createElement('b');
+    title.textContent = KINDS[name].label;
+    const fits = document.createElement('span');
+    fits.textContent = `For ${KINDS[name].fits}.`;
+    const id = document.createElement('code');
+    id.textContent = name;
+    caption.append(title, fits, id);
+    made.figure.append(caption);
+    host.append(made.figure);
+    seen.observe(made.figure);
+  }
+}
+
 new ResizeObserver(() => fit(stageFrames)).observe(el('stages'));
 new ResizeObserver(() => fit(twinFrames)).observe(el('twins'));
 
@@ -335,10 +366,11 @@ el('auto').onclick = () => {
   auto = !auto;
   nextAuto = 0;
   showAuto();
-el('more-twins').onclick = drawTwins;
-countDesigns();
 };
 showAuto();
+el('more-twins').onclick = drawTwins;
+countDesigns();
+drawCatalog();
 
 for (const block of document.querySelectorAll<HTMLElement>('[data-copy]')) {
   const label = block.querySelector<HTMLElement>('[data-label]');
